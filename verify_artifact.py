@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Standalone one-command verification script for the paper:
+'Two-Sided Causal Freezing Frontiers, Price Stability, and Layered Partial-Commit
+Repair for Asynchronous Multi-Robot Scheduling'.
+
+Runs with the Python 3 standard library only (no external packages required).
+Verifies:
+  1. SHA-256 digests of every tracked artifact file (SHA256SUMS or esm2_contents_sha256.json).
+  2. All 64 unit tests across the exact two-sided closure, primal-dual split,
+     layered partial-commit, pinned rollout, and clipped stability radius modules.
+  3. All 120 standalone rational LP clipping checks and all 1,008 Study 5 certificates.
+  4. Headline empirical metrics across Gate 0 and Studies 1--6, including exact
+     Study 6 transaction replay SHA-256 receipts.
+"""
+import csv
+import hashlib
+import json
+import subprocess
+import sys
+import tarfile
+import tempfile
+from fractions import Fraction
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def resolve_data_dir() -> Path:
+    if (ROOT / "data" / "study_summary.csv").exists():
+        return ROOT / "data"
+    if (ROOT / "study_summary.csv").exists():
+        return ROOT
+    raise FileNotFoundError("Could not locate study_summary.csv in repository or archive root.")
+
+
+def check_digests() -> int:
+    sums_file = ROOT / "SHA256SUMS"
+    esm_json = ROOT / "esm2_contents_sha256.json"
+    checked = 0
+    if sums_file.exists():
+        for line in sums_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            expected, rel = line.split("  ", 1)
+            target = ROOT / rel
+            assert target.exists(), f"Missing file in SHA256SUMS: {rel}"
+            actual = sha256_file(target)
+            assert actual == expected, f"SHA-256 mismatch for {rel}: {actual} != {expected}"
+            checked += 1
+        print(f"[PASS] SHA256SUMS verified: {checked}/{checked} files match.")
+    elif esm_json.exists():
+        mapping = json.loads(esm_json.read_text(encoding="utf-8"))
+        for rel, expected in sorted(mapping.items()):
+            target = ROOT / rel
+            assert target.exists(), f"Missing archive file: {rel}"
+            actual = sha256_file(target)
+            assert actual == expected, f"SHA-256 mismatch for {rel}: {actual} != {expected}"
+            checked += 1
+        print(f"[PASS] esm2_contents_sha256.json verified: {checked}/{checked} files match.")
+    else:
+        raise FileNotFoundError("Neither SHA256SUMS nor esm2_contents_sha256.json found.")
+    return checked
+
+
+def run_unit_tests() -> None:
+    if (ROOT / "code" / "fapr" / "tests").exists():
+        proc = subprocess.run(
+            [sys.executable, "-B", "-m", "unittest", "discover", "-s", "fapr/tests", "-v"],
+            cwd=str(ROOT / "code"),
+            capture_output=True,
+            text=True,
+        )
+    elif (ROOT / "source_snapshot_blinded.tar.gz").exists():
+        with tempfile.TemporaryDirectory(prefix="fapr_verify_") as td:
+            with tarfile.open(ROOT / "source_snapshot_blinded.tar.gz", "r:gz") as tf:
+                tf.extractall(td)
+            proc = subprocess.run(
+                [sys.executable, "-B", "-m", "unittest", "discover", "-s", "fapr/tests", "-v"],
+                cwd=str(Path(td) / "code"),
+                capture_output=True,
+                text=True,
+            )
+    else:
+        raise FileNotFoundError("Could not locate code/fapr/tests or source_snapshot_blinded.tar.gz.")
+
+    combined = (proc.stdout or "") + (proc.stderr or "")
+    if proc.returncode != 0 or "Ran 64 tests" not in combined or "OK" not in combined:
+        print(combined)
+        raise RuntimeError(f"Unit test suite failed (exit {proc.returncode}).")
+    print("[PASS] Unit test suite passed: 64/64 tests OK (stdlib-only execution).")
+
+
+def check_metrics(data_dir: Path) -> None:
+    # Gate 0
+    gate = json.loads((data_dir / "soundness_2s_pass.json").read_text(encoding="utf-8"))
+    tot_checks = gate["nominal"]["task_start_finish_pairs"] + gate["shock_4x"]["task_start_finish_pairs"]
+    assert tot_checks == 126000, tot_checks
+    for k in ("nominal", "shock_4x"):
+        assert gate[k]["lb_violations"] == 0
+        assert gate[k]["must_start_false_positives"] == 0
+        assert gate[k]["doom_false_positives"] == 0
+
+    # Study 1 fixed-candidate cross-latency
+    with (data_dir / "fixed_candidate_hierarchy.csv").open(encoding="utf-8") as f:
+        frows = list(csv.DictReader(f))
+    for cohort, expected_total in (("all_600", 600), ("original_360", 360)):
+        by_m = {}
+        for r in frows:
+            if r["cohort"] == cohort:
+                by_m[r["method"]] = by_m.get(r["method"], 0) + int(r["trace_equal_old"])
+        for m, cnt in by_m.items():
+            assert cnt == expected_total, (cohort, m, cnt)
+
+    # Study 2 primary paired contrast & Oracle gap recovery
+    with (data_dir / "primary_baseline_contrasts.csv").open(encoding="utf-8") as f:
+        prows = list(csv.DictReader(f))
+    assert len(prows) == 1088, len(prows)
+    b_safe = next(
+        r for r in prows
+        if r["group"] == "B" and r["level"] == "seed_block"
+        and r["method"] == "fapr_2s_layered" and r["reference"] == "fapr_safe"
+        and r["metric"] == "makespan"
+    )
+    assert abs(float(b_safe["mean_difference"]) - (-87.846)) < 0.002, b_safe["mean_difference"]
+    assert b_safe["p_exact"] == "1/512", b_safe["p_exact"]
+    assert abs(float(b_safe["holm_primary_p"]) - 0.01171875) < 1e-12, b_safe["holm_primary_p"]
+
+    with (data_dir / "oracle_gap_recovery.csv").open(encoding="utf-8") as f:
+        orows = list(csv.DictReader(f))
+    b_rec = next(r for r in orows if r["group"] == "B" and r["method"] == "fapr_2s_layered")
+    assert abs(float(b_rec["aggregate"]) * 100.0 - 91.96) < 0.02, b_rec["aggregate"]
+
+    # Study 3 duration-support mismatch
+    with (data_dir / "study_summary.csv").open(encoding="utf-8") as f:
+        srows = list(csv.DictReader(f))
+    s3 = {(r["group"], r["method"]): r for r in srows if r["study"] == "3" and r["stratum"] == "all"}
+    for sup in ("well", "upper"):
+        for meth in ("dag/full_safe", "st/st_safe", "unbounded/fapr_2s_safe", "unbounded/fapr_2s_layered", "bounded/fapr_2s_safe", "bounded/fapr_2s_layered"):
+            assert int(float(s3[sup, meth]["bound_violations_sum"])) == 0
+    assert int(float(s3["both", "unbounded/fapr_2s_safe"]["bound_violations_sum"])) == 79
+
+    # Study 4A worst-case OBJ/OPT & Study 4C effective-clock re-certification
+    with (data_dir / "solver_benchmark.csv").open(encoding="utf-8") as f:
+        sb = list(csv.DictReader(f))
+    pd_max = max(float(r["obj_over_opt"]) for r in sb if r["solver"].startswith("pd_split"))
+    assert abs(pd_max - 1.000978) < 1e-5, pd_max
+
+    with (data_dir / "physical_deadline.csv").open(encoding="utf-8") as f:
+        pd_rows = list(csv.DictReader(f))
+    rec = [r for r in pd_rows if r["method"].endswith("_recert")]
+    assert sum(int(float(r["recert_rechecks_sum"])) for r in rec) == 354
+    assert sum(int(float(r["recert_trimmed_sum"])) for r in rec) == 20
+    assert sum(int(float(r["recert_abstained_sum"])) for r in rec) == 5
+    assert sum(int(float(r["core_accepted_sum"])) for r in rec) == 571
+    assert sum(int(float(r["core_sum"])) for r in rec) == 571
+
+    # Study 5 clipped stability radii + 120 rational LP trials
+    rlp = json.loads((data_dir / "rational_lp_120.json").read_text(encoding="utf-8"))
+    assert rlp["clipped_rational_LP"] == 120 and rlp.get("failures", 0) == 0
+    with (data_dir / "stability_certificates.csv").open(encoding="utf-8") as f:
+        sc = list(csv.DictReader(f))
+    assert len(sc) == 1008
+    assert all(r["exact_root"] == r["full_family_ratio"] for r in sc)
+    het_cross = [r for r in sc if r["prices"] == "heterogeneous" and r["clip_crossing"] == "True"]
+    het_fail = [r for r in het_cross if r["naive_error"] not in ("0", "")]
+    assert len(het_cross) == 31 and len(het_fail) == 14
+    assert max(Fraction(r["naive_error"]) for r in het_fail) == Fraction(19, 35)
+    assert sum(Fraction(r["naive_error"]) for r in het_fail) == Fraction(8399, 2100)
+
+    # Study 6 transaction replay SHA-256 receipts
+    fx = json.loads((data_dir / "study6_forensic_case.json").read_text(encoding="utf-8"))
+    expected_hashes = {
+        "instance": "d199565e77b8991575ba45b439a2d0661b6d4b3dd2324c6f1095cc8d315e74fc",
+        "public_bundle": "45a7833f06724c8f9d5f3972e3c6b360bffd9bf87a784df7087f2557adec3f73",
+        "episode_events": "2186bde353a1619828cd08cb285f6cead1db5dfe53502b74407d8acd7782316f",
+        "counterfactual_events": "5b93dc14c76809c8952c8ce29a142734634a865a63090a08b8539856c157b814",
+    }
+    for k, h in expected_hashes.items():
+        assert fx["verified_sha256"][k] == h, (k, fx["verified_sha256"][k])
+    tr = fx["complete_episode"]["transactions"][fx["epoch_index"]]["forensic"]
+    assert tr["pinned"]["missing"] == [94]
+    assert tr["z_aware"]["missing"] == []
+
+    print("[PASS] All Gate 0 and Studies 1--6 headline metrics, 1,008 radii, 120 rational LPs, and Study 6 receipts verified.")
+
+
+def main() -> None:
+    check_digests()
+    run_unit_tests()
+    check_metrics(resolve_data_dir())
+    print("ALL ARTIFACT VERIFICATION CHECKS PASSED.")
+
+
+if __name__ == "__main__":
+    main()

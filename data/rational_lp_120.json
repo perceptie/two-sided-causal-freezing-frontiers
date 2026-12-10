@@ -1,0 +1,1 @@
+{"abstract_boundary_inputs":41,"adversarial_perturbations":480,"approx_cases":120,"clipped_rational_LP":120,"discrepancies":0,"interior_radius":120,"kernel_problems":960,"radius_max_absolute_difference":0.0,"random_radius":120,"random_radius_outcomes":{"beyond_min_weight":6,"infinite":25,"interior":11,"zero_radius":78},"random_structural":120,"worst_observed_ratio":1.0}

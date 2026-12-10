@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.DS_Store
+.pytest_cache/
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+tmp/
+results/
