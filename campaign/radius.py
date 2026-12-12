@@ -1,7 +1,6 @@
-import json
 import math
 from fractions import Fraction
-from pathlib import Path
+from common import source_cases
 from fapr import run_experiments as exp
 from fapr.simulator import digest,role_groups
 from fapr.stability_radius import compare_radius_formulas,stability_radius
@@ -18,7 +17,7 @@ def operational(resource, roles):
 
 def radius(s):
     if s.get('kind')=='legacy' and exp.ARCHIVE is None:
-        exp.ARCHIVE=json.loads(Path('source_candidates.json').read_text())['cases']
+        exp.ARCHIVE=source_cases()
     data=exp.fixed_input(s)
     a,state,p,obs,forecast,c=data
     probs=exp.problem_data(data,3)

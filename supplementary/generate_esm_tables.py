@@ -8,8 +8,9 @@ from fractions import Fraction
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(os.environ.get("FAPR_DATA_DIR", str(_ROOT / "data")))
-OUT_TEX = Path(os.environ.get("FAPR_OUT_TEX", str(_ROOT / "supplementary" / "esm_s3_s9_tables.tex")))
+_HERE = Path(__file__).resolve().parent
+DATA_DIR = Path(os.environ.get("FAPR_DATA_DIR", _HERE if (_HERE / "study_summary.csv").exists() else _ROOT / "data"))
+OUT_TEX = Path(os.environ.get("FAPR_OUT_TEX", _HERE / "esm_s3_s9_tables.tex"))
 
 def esc(s: str) -> str:
     return str(s).replace("_", r"\_").replace("%", r"\%").replace("&", r"\&")
@@ -57,7 +58,10 @@ def build_esm_tables(data_dir: Path = DATA_DIR, out_tex: Path = OUT_TEX) -> Path
         r"with \texttt{Old-Edge}, visible-cap precheck fallbacks, and raw bounded contradiction cycles across both "
         r"the full 600-cell matrix ($n=120$ missions per latency $\lambda\in\{0,1,2,3,5\}$) and the preserved "
         r"original 360-cell cohort ($n=60$ at $\lambda\in\{0,1,2,5\}$, $n=120$ at $\lambda=3$). All 600/600 (and "
-        r"360/360) guarded realizations match \texttt{Old-Edge}'s realized execution trace."
+        r"360/360) guarded realizations match \texttt{Old-Edge}'s realized execution trace. "
+        r"Integral sums elapsed time times the number of distinct resources held in each phase. "
+        r"On success the guard and held leases are counted by union until installation. Aborts release at validation. "
+        r"Visible cap excess and a raw cycle may overlap. Either triggers an uncapped calculation."
     )
     with open(data_dir / "fixed_candidate_hierarchy.csv") as f:
         frows = list(csv.DictReader(f))
@@ -113,11 +117,24 @@ def build_esm_tables(data_dir: Path = DATA_DIR, out_tex: Path = OUT_TEX) -> Path
     )
 
     lines.append(r"\subsection*{S4.1 Regime B Complete Closed-Loop Policy Summary (100 Missions)}")
+    lines.append(
+        r"Mean locks counts pre-validation leases per mission. The last column gives installed edits "
+        r"among those labelled safe by the planner. In risky atomic policies a flagged edit can be lost "
+        r"when another member fails. Theorem~8 protects only whole groups satisfying its hypotheses."
+    )
+    lines.append(
+        r"\par\smallskip{\footnotesize\raggedright Figure~5b pairs the following rows of Table~\ref{tab:s_regb} "
+        r"in display order (one-sided, two-sided).\par "
+        r"\texttt{st\_safe\_fast\_nopinned} and \texttt{fapr\_2s\_safe\_nopinned}\par "
+        r"\texttt{st\_layer\_task\_fast\_nopinned} and \texttt{fapr\_2s\_layered\_nopinned}\par "
+        r"\texttt{st\_pinned\_safe\_fast} and \texttt{fapr\_2s\_safe}\par "
+        r"\texttt{pinned\_layered\_task} and \texttt{fapr\_2s\_layered}\par}"
+    )
     lines.append(r"{\scriptsize\setlength{\tabcolsep}{3.0pt}\begin{longtable}{@{}p{48mm}rrrrr@{}}")
     lines.append(f"\\caption{{All {len(reg_b_rows)} Regime~B closed-loop policies (100 missions, 10 seed blocks).}}\\label{{tab:s_regb}}\\\\")
-    lines.append(r"\toprule Policy & Mean $M$ & Mean locks & Aborts & Partial & Core acc./tot. \\\midrule\endfirsthead")
+    lines.append(r"\toprule Policy & Mean $M$ & Mean locks & Aborts & Partial & Flagged acc./tot. \\\midrule\endfirsthead")
     lines.append(r"\caption[]{Regime~B closed-loop policies (continued).}\\")
-    lines.append(r"\toprule Policy & Mean $M$ & Mean locks & Aborts & Partial & Core acc./tot. \\\midrule\endhead")
+    lines.append(r"\toprule Policy & Mean $M$ & Mean locks & Aborts & Partial & Flagged acc./tot. \\\midrule\endhead")
     lines.append(r"\bottomrule\endfoot")
     for r in reg_b_rows:
         m = esc(r["method"])
@@ -155,11 +172,11 @@ def build_esm_tables(data_dir: Path = DATA_DIR, out_tex: Path = OUT_TEX) -> Path
 
     # S5-S6: Out-of-Sample LOSO Calibration & Study 3 Stress Grid
     lines.append(r"\clearpage")
-    lines.append(r"\section*{S5--S6. Out-of-Sample LOSO Calibration and Study 3 Full Stress Grid}")
-    lines.append(r"\addcontentsline{toc}{section}{S5--S6. Out-of-Sample LOSO Calibration and Study 3 Full Stress Grid}")
+    lines.append(r"\section*{S5. Held-out calibration}")
+    lines.append(r"\addcontentsline{toc}{section}{S5. Held-out calibration}")
 
     cal = json.load(open(data_dir / "calibration.json"))
-    lines.append(r"\subsection*{S5. Out-of-Sample 10-Fold LOSO Calibration Summary}")
+
     lines.append(
         r"Table~\ref{tab:s_loso} summarizes all 80 leave-one-seed-out (LOSO) risk-binning fits (2 regimes $\times$ "
         r"10 held-out seed folds $\times$ 4 calibration modes; 1,084 total raw calibration samples stored in Online "
@@ -194,18 +211,25 @@ def build_esm_tables(data_dir: Path = DATA_DIR, out_tex: Path = OUT_TEX) -> Path
             )
     lines.append(r"\bottomrule\end{tabularx}\end{table}")
 
-    lines.append(r"\subsection*{S6. Study 3 Complete Duration-Support Mismatch Audit}")
+    lines.append(r"\clearpage")
+    lines.append(r"\section*{S6. Errors under misspecified service bounds}")
+    lines.append(r"\addcontentsline{toc}{section}{S6. Errors under misspecified service bounds}")
     lines.append(
         r"Table~\ref{tab:s_stress} records all 18 cells of Study~3 (3 realized duration-multiplier regimes $\times$ "
         r"6 closure/policy modes; 20 missions per cell under fixed public bounds $[0.7,1.8]$). Under \texttt{both} "
         r"misspecification ($[0.5,2.5]$), 8 of 60 snapshots under 2S encountered inconsistent observed starts and "
-        r"were excluded from lower-bound pair auditing, leaving 52/60 snapshots (5,200 task checks)."
+        r"were excluded from lower-bound pair auditing, leaving 52/60 snapshots (5,200 task--snapshot pairs). Each pair supplies two scalar checks. "
+        r"The 79 violations comprise 25 start and 54 finish errors with nine overlaps. "
+        r"These diagnostic replays are shared across policies using the same closure. "
+        r"Errors count scalar tests. Excess and raw cycles count overlapping events among successful returns only. "
+        r"In the last regime all five raw cycles among 52 successful returns also had visible excess. "
+        r"The eight excluded snapshots had eight cycles and seven excesses."
     )
     lines.append(
         r"\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{2.2pt}\caption{Complete Study~3 "
         r"duration-support mismatch audit across all 18 cells (20 missions per cell; public bounds $[0.7,1.8]$).}"
         r"\label{tab:s_stress}\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xrrrrrr@{}}"
-        r"\toprule Support & Closure / Policy & Checks & LB viol. & Fallback & Raw cyc. & $Z$ FP & Mean $M$ \\\midrule"
+        r"\toprule Support & Closure / Policy & Pairs & Errors & Excess & Raw cyc. & $Z$ FP & Mean $M$ \\\midrule"
     )
     with open(data_dir / "study_summary.csv") as f:
         s3_rows = [r for r in csv.DictReader(f) if r["study"] == "3" and r["stratum"] == "all"]
@@ -222,25 +246,26 @@ def build_esm_tables(data_dir: Path = DATA_DIR, out_tex: Path = OUT_TEX) -> Path
 
     # S7: Study 4A All Scales & Both Objectives + Study 4C Paired 2S Grid
     lines.append(r"\clearpage")
-    lines.append(r"\section*{S7. Study 4 Complete Seven-Mode Solver Grid and Real-Time Effective-Clock Audit}")
-    lines.append(r"\addcontentsline{toc}{section}{S7. Study 4 Complete Seven-Mode Solver Grid and Real-Time Effective-Clock Audit}")
+    lines.append(r"\section*{S7. Seven solvers at four fleet sizes and the clock audit}")
+    lines.append(r"\addcontentsline{toc}{section}{S7. Seven solvers at four fleet sizes and the clock audit}")
     lines.append(
         r"Table~\ref{tab:s_solver} reports the seven-mode fixed-frontier benchmark for $N\in\{16,64,128,200\}$ across "
         r"both lexicographic (LEX) and weighted ($\alpha=0.1$) objectives (the complete $N=4$--$200$ table appears in "
-        r"Online Resource~2, \texttt{solver\_benchmark.csv}). Table~\ref{tab:s_deadline} lists all 36 paired "
+        r"Online Resource~2, \texttt{solver\_benchmark.csv}). Table~\ref{tab:s_deadline} reports all 36 paired "
         r"two-sided (\texttt{2S}) cells of Study~4C ($N\in\{64,128,200\}$, $\gamma_{\mathrm{rt}}\in\{0,0.5,1.0\}$, "
-        r"delayed vs.\ re-certified atomic and layered policies; the full 54-row \texttt{physical\_deadline.csv} in "
-        r"Online Resource~2 also retains the 18 \texttt{full\_safe}/\texttt{pinned\_safe} comparator cells): across "
+        r"original and rechecked versions). The 54-row \texttt{physical\_deadline.csv} in "
+        r"Online Resource~2 also retains the 18 \texttt{full\_safe}/\texttt{pinned\_safe} comparator cells. Across "
         r"the 18 re-certified cells, live re-certification executes 354 minimal-element rechecks (241 at "
-        r"$\gamma_{\mathrm{rt}}>0$, 113 audit passes at $\gamma_{\mathrm{rt}}=0$), trims 20 expired core edits, "
+        r"$\gamma_{\mathrm{rt}}>0$, 113 checks at $\gamma_{\mathrm{rt}}=0$), trims 20 expired core edits, "
         r"abstains 5 times, and installs 571/571 (100\%) surviving core edits with 0 full aborts (delayed comparators: "
-        r"591/591 core edits, 0 full aborts)."
+        r"591/591 core edits, 0 full aborts). The rechecked policy keeps the original lease domain and adds resources for surviving minima after trimming."
     )
 
     lines.append(r"{\scriptsize\setlength{\tabcolsep}{2.5pt}\begin{longtable}{@{}rlp{33mm}rrrr@{}}")
     lines.append(
         r"\caption{Study~4A seven-mode solver scaling for $N\in\{16,64,128,200\}$ under LEX and $\alpha=0.1$ "
-        r"($n=25$ frontiers/scale; full $N=4$--$200$ in Online Resource~2).}\label{tab:s_solver}\\"
+        r"(25 frontiers per size). Mean ratios exclude zero denominators, leaving 24 at $N=128$ "
+        r"and 25 elsewhere. All solvers use the same verified \textsc{PD-Split} lower bound on each frontier.}\label{tab:s_solver}\\"
     )
     lines.append(r"\toprule $N$ & Obj. & Solver & Med.\ (\si{\micro\second}) & P95 (\si{\micro\second}) & OBJ/OPT & OBJ/LB \\\midrule\endfirsthead")
     lines.append(r"\caption[]{Study~4A seven-mode solver scaling (continued).}\\")
@@ -257,6 +282,7 @@ def build_esm_tables(data_dir: Path = DATA_DIR, out_tex: Path = OUT_TEX) -> Path
             )
     lines.append(r"\end{longtable}}")
 
+    lines.append(r"\clearpage")
     lines.append(r"{\scriptsize\setlength{\tabcolsep}{2.2pt}\begin{longtable}{@{}rrp{37mm}rrrrr@{}}")
     lines.append(
         r"\caption{Study~4C paired two-sided (\texttt{2S}) real-time effective-clock audit across $N\in\{64,128,200\}$ "
@@ -284,17 +310,17 @@ def build_esm_tables(data_dir: Path = DATA_DIR, out_tex: Path = OUT_TEX) -> Path
 
     # S8-S9: Study 5 All 14 Heterogeneous Naive-Failure Certificates & Study 6 Receipts
     lines.append(r"\clearpage")
-    lines.append(r"\section*{S8--S9. Study 5 Exact Clip-Crossing Failures and Study 6 Verification Receipts}")
-    lines.append(r"\addcontentsline{toc}{section}{S8--S9. Study 5 Exact Clip-Crossing Failures and Study 6 Verification Receipts}")
+    lines.append(r"\section*{S8. When restricting the lease families changes the radius}")
+    lines.append(r"\addcontentsline{toc}{section}{S8. When restricting the lease families changes the radius}")
     lines.append(
-        r"Table~\ref{tab:s_radius} enumerates all 14 synthetic benchmark certificates (out of 31 heterogeneous "
+        r"{\small Table~\ref{tab:s_radius} lists the 14 cases (out of 31 heterogeneous "
         r"clip-crossings across 504 heterogeneous frontiers) where the doubly-minimal comparator "
         r"$\varepsilon_{\mathrm{min\text{-}min}}$ (restricting both weak outsiders and inner strong sets in "
         r"Equation~(12) to inclusion-minimal covers) strictly underestimates the exact clipped stability radius "
         r"$\varepsilon^\star_{\mathrm{full}}$ (total error $8399/2100$, max error $19/35$). Restricting only the "
-        r"inner strong set while enumerating all nonminimal weak outsiders yields 17/31 failures (max error $19/20$, "
-        r"total error $1777/280$). All 504 unit-price certificates, all 504 heterogeneous-price certificates, and all "
-        r"120 standalone rational LP clipping trials match independent exact root verification with zero discrepancy."
+        r"inner strong set while enumerating all weak outsiders yields 17/31 failures (max error $19/20$, "
+        r"total error $1777/280$). The 17 include all 14 above. The script \texttt{check\_radius.py} recomputes both comparisons for all 31 crossings. All 504 unit-price certificates, all 504 heterogeneous-price certificates, and all "
+        r"120 standalone rational LP clipping trials match independent exact root verification with zero discrepancy.\par}"
     )
     lines.append(
         r"\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{2.0pt}\renewcommand{\arraystretch}{0.96}"
@@ -321,23 +347,28 @@ def build_esm_tables(data_dir: Path = DATA_DIR, out_tex: Path = OUT_TEX) -> Path
         )
     lines.append(r"\bottomrule\end{tabularx}\end{table}")
 
-    lines.append(r"\vspace{-4pt}\subsection*{S9. Study 6 Verification Receipts (\texttt{spatial\_warehouse-16-6008}, Epoch 0)}")
+    trace = json.loads((data_dir / "study6_forensic_case.json").read_text())
+    row = trace["complete_episode"]["transactions"][trace["epoch_index"]]
+    assert row["selected_core"] == [20, 42, 75, 84, 86] and row["actual_rejected"] == [13]
+    assert set(map(int, row["selected_edits"])) - set(row["selected_core"]) == {13, 31, 57, 61}
+    lines.append(r"\section*{S9. Reconstructing the first warehouse transaction}")
+    lines.append(r"\addcontentsline{toc}{section}{S9. Reconstructing the first warehouse transaction}")
     lines.append(
-        r"{\footnotesize Trigger Task~6 completes at $\trig=66$ ($a=69, b=82, c=88$). Unreported Task~94 executed "
-        r"over $[0,10]$ on $s_2$ ($94\in Z(v)=\{1,3,4,44,94\}$) and unreported optional Task~13 executed over $[26,43]$ "
-        r"on $s_1$ (no task started inside $(66,69]$). Standard prefix pinning omits certified start Task~94 "
-        r"(\texttt{[94]}), whereas $Z$-aware pinning omits none (\texttt{[]}). The executed 9-edit \texttt{2S-Layered} "
-        r"action holds 1 lease ($r_7$: integral 13 over $(69,82]$, 103 total including post-validation guard), drops "
-        r"Task~13 at $b=82$, and installs 8/9 edits (5/5 core) at $c=88$; the counterfactual 6-edit \texttt{Old-Edge} "
-        r"candidate $\{13,31,42,61,86,94\}$ holds 11 leases (integral 143), receives \texttt{NEGATIVE ACK} at $t=85$, "
-        r"and aborts. Verified SHA-256 digests:"
+        r"{\footnotesize In \texttt{spatial\_warehouse-16-6008}, task 94 ran from 0 to 10. "
+        r"Tasks 0, 1 and 4 start at zero. Among roots ahead of 94 that contend for its resources, "
+        r"2, 55 and 71 need station 3, held by 0 for at least 7 units. Task 52 needs station 1, held by 1 "
+        r"for at least 8. Tasks 26, 38 and 78 need robots 12, 3 and 9 respectively, held by 4 for at least 11. "
+        r"The remaining root competitor 97 follows 94. Thus $s_{94}=0$ and $s_2\ge10+\sqrt{52}$. "
+        r"The direct bound from 94 to 20 is only 15. Instead, task 6 was reported on $r_7$ from 56 to 66. "
+        r"Doing 20 first would require $54+7+5\le56$. Hence $s_{20}\ge66+5=71$. "
+        r"Task 13 ran from 26 to 43 without a report. No task started in $(66,69]$.\par "
+        r"The lease on $r_7$ cost 13 resource-time units through validation at 82. "
+        r"The guard covered 15 resources for six more units, bringing the total to $13+15\times6=103$. "
+        r"At 88 the executor installed tasks 20, 42, 75, 84 and 86 in the core, plus 31, 57 and 61. "
+        r"Only 13 failed. The separate six-edit proposal $\{13,31,42,61,86,94\}$ under full freezing held "
+        r"11 leases for 143 units and aborted. These proposals differ. The four event and input digests "
+        r"are stored in \texttt{study6\_forensic\_case.json} in Online Resource~2.}"
     )
-    lines.append(r"\begin{itemize}[itemsep=0.02em,topsep=0.10em]")
-    lines.append(r"\item \textbf{Instance:} {\tiny\texttt{d199565e77b8991575ba45b439a2d0661b6d4b3dd2324c6f1095cc8d315e74fc}}")
-    lines.append(r"\item \textbf{Public bundle:} {\tiny\texttt{45a7833f06724c8f9d5f3972e3c6b360bffd9bf87a784df7087f2557adec3f73}}")
-    lines.append(r"\item \textbf{Executed \texttt{2S-Layered}:} {\tiny\texttt{2186bde353a1619828cd08cb285f6cead1db5dfe53502b74407d8acd7782316f}}")
-    lines.append(r"\item \textbf{Counterfactual \texttt{Old-Edge}:} {\tiny\texttt{5b93dc14c76809c8952c8ce29a142734634a865a63090a08b8539856c157b814}}")
-    lines.append(r"\end{itemize}}")
 
     out_tex.parent.mkdir(parents=True, exist_ok=True)
     out_tex.write_text("\n".join(lines) + "\n", encoding="utf-8")

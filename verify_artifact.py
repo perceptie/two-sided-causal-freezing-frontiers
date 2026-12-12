@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Standalone one-command verification script for the paper:
-'Two-Sided Causal Freezing Frontiers, Price Stability, and Layered Partial-Commit
-Repair for Asynchronous Multi-Robot Scheduling'.
+'Which edits can still be installed? Two-sided freezing frontiers for multi-robot rescheduling'.
 
 Runs with the Python 3 standard library only (no external packages required).
 Verifies:
   1. SHA-256 digests of every tracked artifact file (SHA256SUMS or esm2_contents_sha256.json).
   2. All 64 unit tests across the exact two-sided closure, primal-dual split,
      layered partial-commit, pinned rollout, and clipped stability radius modules.
-  3. All 120 standalone rational LP clipping checks and all 1,008 Study 5 certificates.
+  3. Stored LP and certificate checks, plus recomputation of both errors at 31 crossings.
   4. Headline empirical metrics across Gate 0 and Studies 1--6, including exact
      Study 6 transaction replay SHA-256 receipts.
 """
 import csv
+import shutil
+from contextlib import contextmanager
 import hashlib
 import json
 import subprocess
@@ -71,27 +72,33 @@ def check_digests() -> int:
     return checked
 
 
-def run_unit_tests() -> None:
-    if (ROOT / "code" / "fapr" / "tests").exists():
-        proc = subprocess.run(
-            [sys.executable, "-B", "-m", "unittest", "discover", "-s", "fapr/tests", "-v"],
-            cwd=str(ROOT / "code"),
-            capture_output=True,
-            text=True,
-        )
-    elif (ROOT / "source_snapshot_blinded.tar.gz").exists():
-        with tempfile.TemporaryDirectory(prefix="fapr_verify_") as td:
-            with tarfile.open(ROOT / "source_snapshot_blinded.tar.gz", "r:gz") as tf:
-                tf.extractall(td)
-            proc = subprocess.run(
-                [sys.executable, "-B", "-m", "unittest", "discover", "-s", "fapr/tests", "-v"],
-                cwd=str(Path(td) / "code"),
-                capture_output=True,
-                text=True,
-            )
-    else:
-        raise FileNotFoundError("Could not locate code/fapr/tests or source_snapshot_blinded.tar.gz.")
+@contextmanager
+def source_tree():
+    if (ROOT / "code" / "fapr" / "tests").is_dir():
+        yield ROOT, ROOT / "supplementary"
+        return
+    with tempfile.TemporaryDirectory(prefix="replication_") as td:
+        tree = Path(td)
+        with tarfile.open(ROOT / "source_snapshot_blinded.tar.gz", "r:gz") as tf:
+            for entry in tf:
+                if not (entry.isdir() or entry.isfile()) or Path(entry.name).is_absolute() or ".." in Path(entry.name).parts:
+                    raise ValueError(f"Unexpected archive member {entry.name}")
+                if entry.isfile():
+                    path = tree / entry.name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    with tf.extractfile(entry) as src, path.open("xb") as dst:
+                        shutil.copyfileobj(src, dst)
+        (tree / "data").mkdir(exist_ok=True)
+        for name in ("source_candidates.json", "stability_certificates.csv", "mission_rows.csv"):
+            shutil.copyfile(ROOT / name, tree / "data" / name)
+        yield tree, ROOT
 
+
+def run_unit_tests(tree: Path) -> None:
+    proc = subprocess.run(
+        [sys.executable, "-B", "-m", "unittest", "discover", "-s", "fapr/tests", "-v"],
+        cwd=str(tree / "code"), capture_output=True, text=True,
+    )
     combined = (proc.stdout or "") + (proc.stderr or "")
     if proc.returncode != 0 or "Ran 64 tests" not in combined or "OK" not in combined:
         print(combined)
@@ -190,12 +197,23 @@ def check_metrics(data_dir: Path) -> None:
     assert tr["pinned"]["missing"] == [94]
     assert tr["z_aware"]["missing"] == []
 
-    print("[PASS] All Gate 0 and Studies 1--6 headline metrics, 1,008 radii, 120 rational LPs, and Study 6 receipts verified.")
+    print("[PASS] Gate 0 and study summaries checked, including 1,008 radius records, the 120-case LP report and four replay digests.")
 
 
 def main() -> None:
+    if not __debug__:
+        raise RuntimeError("Run this verifier without -O or PYTHONOPTIMIZE.")
     check_digests()
-    run_unit_tests()
+    with source_tree() as (tree, scripts):
+        run_unit_tests(tree)
+        subprocess.run([sys.executable, "-I", "-B", "-S", str(scripts / "check_stress.py"),
+                        "--root", str(tree)], check=True)
+        result = subprocess.run(
+            [sys.executable, "-I", "-B", "-S", str(scripts / "check_radius.py"), "--root", str(tree)],
+            stdout=subprocess.PIPE, text=True, check=True,
+        )
+        assert result.stdout == (scripts / "radius_crossings.csv").read_text(encoding="utf-8")
+        print("[PASS] All 31 crossing rows match the independent enumeration.")
     check_metrics(resolve_data_dir())
     print("ALL ARTIFACT VERIFICATION CHECKS PASSED.")
 

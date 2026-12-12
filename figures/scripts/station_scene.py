@@ -1,23 +1,13 @@
-"""Render a clean architectural orthographic 3D local warehouse bay for ORIJ Figure 1(a).
-
-Faithful to the exact station coordinates of spatial_warehouse-16-6008 (K=3):
-  s0=(0,0), s1=(3,0) [Task 13], s2=(6,0) [Tasks 6 & 94], s3=(0,4), s4=(3,4) [Task 20].
-Zero text inside Blender; all annotations and Panel (b) live as native editable PPTX vectors.
-"""
+"""Orthographic station model for the dispatch example. Run inside Blender."""
 import math
 import os
 from pathlib import Path
 import bpy
 from mathutils import Vector, Euler
 
-_BASE_DIR = Path(__file__).resolve().parent.parent
-_DEFAULT_MASTERS = _BASE_DIR / "masters"
-_MASTERS_DIR = Path(os.environ.get("FAPR_MASTERS_DIR", str(_DEFAULT_MASTERS)))
-_MASTERS_DIR.mkdir(parents=True, exist_ok=True)
-OUT_PNG = str(_MASTERS_DIR / "fig1a_warehouse_3d.png")
-OUT_BLEND = str(_MASTERS_DIR / "fig1a_warehouse_3d.blend")
-
-
+dest = Path(os.environ.get("FAPR_FIG_DIR",Path(__file__).resolve().parents[1])) / "masters"
+dest.mkdir(exist_ok=True,parents=True)
+OUT_PNG = str(dest / "warehouse.png")
 def hex_rgba(h, a=1.0):
     h = h.lstrip("#")
     r, g, b = (int(h[i:i+2], 16) / 255.0 for i in (0, 2, 4))
@@ -124,56 +114,6 @@ def add_station(name, xy, accent_mat, base_mat, dark_mat, light_mat, active=True
         add_beveled_box(f"{name}_workpiece", (bx, by, 0.56), (0.32, 0.22, 0.14), light_mat, bevel_w=0.015)
 
 
-def add_amr(name, xy, body_mat, trim_mat, wheel_mat, role=0, yaw_deg=0.0, halo_mat=None):
-    x, y = xy
-    yaw = math.radians(yaw_deg)
-    # Create parent empty so whole AMR rotates cleanly
-    empty = bpy.data.objects.new(f"{name}_root", None)
-    bpy.context.collection.objects.link(empty)
-    empty.location = (x, y, 0.0)
-    empty.rotation_euler = (0.0, 0.0, yaw)
-
-    def attach(obj):
-        obj.parent = empty
-        return obj
-
-    if role == 0:
-        # Heavy flatbed carrier (r0, r1)
-        chassis = add_beveled_box(f"{name}_chassis", (0, 0, 0.15), (0.62, 0.44, 0.16), body_mat, bevel_w=0.03)
-        deck = add_beveled_box(f"{name}_deck", (-0.04, 0, 0.25), (0.48, 0.36, 0.05), trim_mat, bevel_w=0.015)
-        lidar = add_cylinder(f"{name}_lidar", (0.20, 0, 0.27), 0.07, 0.09, wheel_mat)
-        for obj in (chassis, deck, lidar):
-            attach(obj)
-        for wx in (-0.20, 0.20):
-            for wy in (-0.23, 0.23):
-                w = add_cylinder(f"{name}_w", (wx, wy, 0.08), 0.08, 0.05, wheel_mat, rot=(math.pi / 2, 0, 0))
-                attach(w)
-    elif role == 1:
-        # Precision handler AMR with cylindrical turret & mini-arm (r7 - the leased robot!)
-        base = add_cylinder(f"{name}_base", (0, 0, 0.14), 0.28, 0.16, body_mat)
-        band = add_cylinder(f"{name}_band", (0, 0, 0.23), 0.25, 0.05, trim_mat)
-        turret = add_cylinder(f"{name}_turret", (0, 0, 0.34), 0.14, 0.18, wheel_mat)
-        mast = add_beveled_box(f"{name}_mast", (0.14, 0, 0.40), (0.24, 0.08, 0.07), body_mat, bevel_w=0.015)
-        cap = add_cylinder(f"{name}_cap", (0, 0, 0.45), 0.075, 0.05, trim_mat)
-        for obj in (base, band, turret, mast, cap):
-            attach(obj)
-    else:
-        # Role 2 compact courier AMR (r11, r12)
-        chassis = add_beveled_box(f"{name}_chassis", (0, 0, 0.13), (0.44, 0.36, 0.15), body_mat, bevel_w=0.03)
-        top = add_beveled_box(f"{name}_top", (0, 0, 0.23), (0.30, 0.24, 0.08), trim_mat, bevel_w=0.018)
-        for obj in (chassis, top):
-            attach(obj)
-        for wx in (-0.14, 0.14):
-            for wy in (-0.19, 0.19):
-                w = add_cylinder(f"{name}_w", (wx, wy, 0.07), 0.07, 0.045, wheel_mat, rot=(math.pi / 2, 0, 0))
-                attach(w)
-
-    if halo_mat is not None:
-        # Crisp flat floor lease ring around r7
-        ring = add_ring(f"{name}_lease_halo", (x, y, 0.018), 0.48, 0.032, halo_mat)
-        ring.scale = (1.0, 1.0, 0.35)
-
-
 def add_corridor_strip(name, p1, p2, width, mat, z=0.008):
     v1 = Vector((p1[0], p1[1], z))
     v2 = Vector((p2[0], p2[1], z))
@@ -186,20 +126,20 @@ def add_corridor_strip(name, p1, p2, width, mat, z=0.008):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.preferences.filepaths.save_version = 0
     scene = bpy.context.scene
 
     # Use Cycles CPU with OpenImageDenoise (fast and ultra-clean studio shadows on Apple Silicon)
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 64
+    scene.cycles.samples = 36
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 6
     scene.cycles.diffuse_bounces = 3
     scene.cycles.glossy_bounces = 2
 
-    # Crisp high-res 600 DPI @ ~3.75 in wide panel -> 2400 x 1350 px
-    scene.render.resolution_x = 2400
-    scene.render.resolution_y = 1350
+    scene.render.resolution_x = 1800
+    scene.render.resolution_y = 1320
     scene.render.resolution_percentage = 100
     scene.render.film_transparent = True
     scene.view_settings.view_transform = "Standard"
@@ -214,7 +154,6 @@ def main():
     bg.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
     bg.inputs["Strength"].default_value = 0.55
 
-    # Materials harmonized 1:1 with ORIJ Okabe-Ito design tokens (calibrated for crisp contrast)
     m_studio_floor = make_mat("StudioFloor", "#FFFFFF", roughness=0.92, metallic=0.0)
     m_slab = make_mat("BaySlab", "#E6ECF2", roughness=0.72, metallic=0.0)
     m_slab_edge = make_mat("BayEdge", "#AEBAC7", roughness=0.55, metallic=0.05)
@@ -225,16 +164,15 @@ def main():
     m_light = make_mat("MetalLight", "#CFD8E2", roughness=0.40, metallic=0.18)
     m_dark = make_mat("InkDark", "#1F2933", roughness=0.42, metallic=0.20)
 
-    # Semantic Okabe-Ito accents
-    m_cobalt = make_mat("Cobalt", "#0072B2", roughness=0.35, metallic=0.10)      # s2 / Role 0 carrier
-    m_vermilion = make_mat("Vermilion", "#D55E00", roughness=0.35, metallic=0.10)  # s4 / Lease r7
-    m_amber = make_mat("Amber", "#E69F00", roughness=0.38, metallic=0.08)      # s1 (Task 13)
+    m_cobalt = make_mat("Cobalt", "#235D8C", roughness=0.35, metallic=0.10)      # s2 / Role 0 carrier
+    m_vermilion = make_mat("Vermilion", "#1C6D72", roughness=0.35, metallic=0.10)  # s4 / Lease r7
+    m_amber = make_mat("Amber", "#BE542C", roughness=0.38, metallic=0.08)      # s1 (Task 13)
     m_sky = make_mat("SkyBlue", "#56B4E9", roughness=0.38, metallic=0.08)      # Role 2 support
     m_slate = make_mat("Slate", "#626E79", roughness=0.45, metallic=0.12)
     m_white_trim = make_mat("WhiteTrim", "#F8FAFC", roughness=0.35, metallic=0.05)
     m_route_blue = make_mat("RouteBlue", "#A9CFE6", roughness=0.60, metallic=0.0)
     m_route_verm = make_mat("RouteVerm", "#F2B68E", roughness=0.60, metallic=0.0)
-    m_halo = make_mat("LeaseHalo", "#D55E00", roughness=0.25, metallic=0.0, emission=0.35)
+    m_halo = make_mat("LeaseHalo", "#1C6D72", roughness=0.25, metallic=0.0, emission=0.35)
 
     # Transparent background without floor plane so the crisp raised slab floats cleanly on pure white PPTX slide
     # Clean raised architectural warehouse floor platform covering exact (0..6) x (0..4) bay + neat margin
@@ -247,29 +185,16 @@ def main():
     for gy in range(-1, 6):
         add_beveled_box(f"GridY_{gy}", (3.0, gy, 0.002), (8.2, 0.018, 0.004), m_grid, bevel_w=0.0)
 
-    # Subtle floor transport lanes showing resource contention between s2, s1, s4
-    add_corridor_strip("Lane_s2_s1", (5.15, -0.25), (3.85, -0.25), 0.14, m_route_blue)
-    add_corridor_strip("Lane_s2_s4", (5.30, 0.72), (3.70, 3.25), 0.14, m_route_verm)
-    add_corridor_strip("Lane_s1_s4", (3.0, 0.75), (3.0, 3.25), 0.14, m_route_blue)
-
+    # The line marks distance, not a reconstructed vehicle trajectory.
+    for i in range(6):
+        u = .16 + .117*i
+        add_corridor_strip("Distance", (6-3*u, 4*u), (6-3*(u+.073),4*(u+.073)), .065, m_cobalt)
     # Five EXACT stations of spatial_warehouse-16-6008 (K=3)
     add_station("s0", (0.0, 0.0), m_accent_ctx, m_pad_ctx, m_dark, m_light, active=False)
     add_station("s3", (0.0, 4.0), m_accent_ctx, m_pad_ctx, m_dark, m_light, active=False)
     add_station("s1", (3.0, 0.0), m_amber, m_pad_act, m_dark, m_light, active=True, style="gantry")
     add_station("s2", (6.0, 0.0), m_cobalt, m_pad_act, m_dark, m_light, active=True, style="arm")
     add_station("s4", (3.0, 4.0), m_vermilion, m_pad_act, m_dark, m_light, active=True, style="assembly")
-
-    # Heterogeneous AMRs positioned truthfully around their assigned stations/corridors:
-    # r0 (Role 0): finishing trigger Task 6 at s2=(6,0)
-    add_amr("r0", (6.30, -0.22), m_cobalt, m_white_trim, m_dark, role=0, yaw_deg=110)
-    # r1 (Role 0, shared across Tasks 94, 13, 20): moving in corridor between s2, s1, s4
-    add_amr("r1", (4.55, 0.35), m_cobalt, m_white_trim, m_dark, role=0, yaw_deg=165)
-    # r7 (Role 1, SINGLE SELECTED LEASE, shared across Tasks 6, 94, 13, 20): central contention hub with lease ring
-    add_amr("r7", (4.35, 1.95), m_vermilion, m_white_trim, m_dark, role=1, yaw_deg=135, halo_mat=m_halo)
-    # r11 (Role 2): docked at s1=(3,0) for Task 13
-    add_amr("r11", (2.62, -0.25), m_sky, m_white_trim, m_dark, role=2, yaw_deg=35)
-    # r12 (Role 2): queued at s4=(3,4) for Task 20
-    add_amr("r12", (2.60, 3.68), m_sky, m_white_trim, m_dark, role=2, yaw_deg=30)
 
     # Studio 3-point soft area lighting (bright, airy, zero harsh black shadows)
     def add_area_light(name, loc, target, energy, size, color=(1.0, 1.0, 1.0)):
@@ -291,19 +216,20 @@ def main():
     # Crisp orthographic isometric camera framing the bay cleanly with tight balanced margins
     cam_data = bpy.data.cameras.new(name="OrthoIsoCam")
     cam_data.type = "ORTHO"
-    cam_data.ortho_scale = 10.2
+    cam_data.ortho_scale = 9.18
     cam_obj = bpy.data.objects.new("OrthoIsoCam", cam_data)
     bpy.context.collection.objects.link(cam_obj)
     scene.camera = cam_obj
 
-    target = Vector((3.05, 1.85, 0.18))
-    # Classic clean architectural isometric angle (front-right-top looking toward back-left)
-    cam_offset = Vector((9.0, -11.5, 9.6))
+    target = Vector((3.0, 2.0, 0.15))
+    cam_offset = Vector((0.0, -4.8, 18.0))
     cam_obj.location = target + cam_offset
     cam_obj.rotation_euler = (target - cam_obj.location).to_track_quat("-Z", "Y").to_euler()
 
     os.makedirs(os.path.dirname(OUT_PNG), exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND)
+    if os.getenv("WRITE_BLEND"):
+        bpy.ops.wm.save_as_mainfile(filepath=str(dest / "warehouse.blend"))
+    scene.render.use_stamp = False
     scene.render.filepath = OUT_PNG
     bpy.ops.render.render(write_still=True)
     print("Rendered:", OUT_PNG)

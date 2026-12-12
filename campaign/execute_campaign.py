@@ -1,4 +1,5 @@
 """One clean run root, frozen sources, and a single 64-process simulation pool."""
+import argparse
 import datetime
 import hashlib
 from importlib.metadata import distribution
@@ -8,12 +9,11 @@ import multiprocessing
 import os
 from pathlib import Path
 import platform
-import shutil
 import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
 import numpy, scipy, pulp
-from common import ROOT,dump
+from common import ROOT,SOURCE_CANDIDATES,dump
 from cohorts import missions
 from rolling_batch import gate
 from study2 import run_group,fit_folds
@@ -44,16 +44,24 @@ def one(item):
 def utc():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
-def main():
-    if ROOT.exists():
-        raise FileExistsError('start in a clean run directory')
-    ROOT.mkdir()
+def main(preflight=False):
+    if not __debug__:
+        raise SystemExit('Campaign checks require assertions. Unset PYTHONOPTIMIZE.')
+    if ROOT.exists() or ROOT.is_symlink():
+        raise FileExistsError('Use a fresh copy without a results/ directory.')
+    if not preflight and sys.platform!='linux':
+        raise SystemExit('The full 64-process campaign requires Linux. Use --preflight for local checks.')
     sources=source_digest()
-    cbc=Path(pulp.PULP_CBC_CMD().path)
+    solver=pulp.PULP_CBC_CMD()
+    if not solver.available():
+        raise SystemExit('PuLP requires an executable bundled CBC solver.')
+    cbc=Path(solver.path)
+    cpuinfo=Path('/proc/cpuinfo')
     provenance=dict(started_utc=utc(),hostname=platform.node(),user=os.environ.get('USER'),
-        platform=platform.platform(),cpu_count=os.cpu_count(),available_cpus=len(os.sched_getaffinity(0)),
-        cpu_model=next((v.split(':',1)[1].strip() for v in Path('/proc/cpuinfo').read_text().splitlines()
-                        if v.startswith('model name')),'unknown'),
+        platform=platform.platform(),cpu_count=os.cpu_count(),
+        available_cpus=len(os.sched_getaffinity(0)) if hasattr(os,'sched_getaffinity') else None,
+        cpu_model=next((v.split(':',1)[1].strip() for v in cpuinfo.read_text().splitlines()
+                        if v.startswith('model name')),'unknown') if cpuinfo.is_file() else 'unknown',
         run_directory=str(Path.cwd()),workers=64,python=sys.version,python_sha256=sha(Path(sys.executable)),
         snapshot_sha256=hashlib.sha256(json.dumps(sources,sort_keys=True).encode()).hexdigest(),
         dependency_record_sha256={name:hashlib.sha256(distribution(name).read_text('RECORD').encode()).hexdigest()
@@ -61,12 +69,22 @@ def main():
         executable=sys.executable,numpy=numpy.__version__,scipy=scipy.__version__,pulp=pulp.__version__,
         cbc=str(cbc),cbc_sha256=sha(cbc),cbc_version=subprocess.check_output([cbc,'-version'],text=True).splitlines()[:3],
         env={k:os.environ[k] for k in ('PYTHONHASHSEED','OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR_NUM_THREADS')},
-        sources=sources,source_candidates_sha256=sha(Path('source_candidates.json')))
+        sources=sources,source_candidates_sha256=sha(SOURCE_CANDIDATES))
+    all_missions=list(missions())
+    stages={stage:jobs(stage) for stage in ('deadline','large','hierarchy','solver','radius','stress')}
+    legacy=sum(s['kind']=='legacy' for s in stages['radius'])
+    if legacy!=48:
+        raise ValueError(f'Expected 48 archived candidates in {SOURCE_CANDIDATES}, found {legacy}')
+    if preflight:
+        print(f"Python {platform.python_version()}, NumPy {numpy.__version__}, SciPy {scipy.__version__}, "
+              f"PuLP {pulp.__version__}, CBC {provenance['cbc_version']}")
+        print(f"Prepared {len(all_missions)} missions and {len(stages['radius'])} radius jobs "
+              f"({legacy} archived). Full execution requires Linux and uses 64 processes.")
+        return
+    ROOT.mkdir()
     dump(ROOT/'provenance.json',provenance)
     subprocess.run([sys.executable,'-B','campaign/gate_2s.py','--workers','64'],check=True)
     gate()
-    all_missions=list(missions())
-    stages={stage:jobs(stage) for stage in ('deadline','large','hierarchy','solver','radius','stress')}
     stages.update(semantics=['exact','mid','fixtures'],clipping=[None],cal=all_missions,policies=all_missions,baseline=all_missions)
     # Interleave workload classes to keep long deadline and exact-semantics jobs busy.
     batches=[[(stage,s) for s in specs] for stage,specs in stages.items()]
@@ -93,8 +111,11 @@ def main():
     dump(ROOT/'study6_forensic_case.json',extract())
     timings()
     assert sources==source_digest()
+    assert provenance['source_candidates_sha256']==sha(SOURCE_CANDIDATES)
     provenance.update(finished_utc=utc(),complete=True)
     dump(ROOT/'provenance.json',provenance)
 
 if __name__=='__main__':
-    main()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--preflight',action='store_true',help='check inputs and dependencies without running experiments')
+    main(parser.parse_args().preflight)

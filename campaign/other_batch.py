@@ -1,8 +1,6 @@
 """Fresh independent fixed-frontier, deadline, stability and semantic jobs."""
-import json
 import sys
-from pathlib import Path
-from common import ROOT, dump, managed_map
+from common import ROOT, dump, managed_map, source_cases
 from rolling_batch import gate
 from benchmarks import hierarchy,solver,large,stress,REGIMES
 from radius import radius
@@ -13,7 +11,7 @@ def jobs(stage):
     if stage=='hierarchy':
         return list(exp.jobs(0,{}))
     if stage=='radius':
-        return list(exp.jobs(4,json.loads(Path('source_candidates.json').read_text())['cases']))
+        return list(exp.jobs(4,source_cases()))
     if stage in ('large','deadline','solver'):
         base=[dict(s,group='scale',mission=s['key'],latency=3) for s in exp.jobs(3,{}) if s['scale']!=96]
         if stage=='solver':
