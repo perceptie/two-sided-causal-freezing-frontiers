@@ -1,61 +1,110 @@
-# Which edits can still be installed? Two-sided freezing frontiers for multi-robot rescheduling
+# Selective resource freezing for multi-robot rescheduling under partial observation
 
 [Zixi Wang](https://orcid.org/0009-0005-0050-1598) and [Weimin Wu](https://orcid.org/0000-0002-1958-1920) · Zhejiang University
 
-A carrier finishes a job at time 66. Its dispatcher would like to move two assignments. One was completed at 43 without a report. The other cannot start before 71. A request arriving at 69 is too late for the first and in time for the second. The distinction is the starting point for this study of rescheduling while a fleet continues working.
+A coordinator may have to reserve a robot or a station while its request to reassign work travels through a fleet. Each reservation protects some transfers and can delay unrelated work. This study asks how much to reserve when the coordinator has incomplete reports of task starts.
 
-[Read Online Resource 1](supplementary/Online_Resource_1_ESM.pdf) for proofs, counterexamples and extended results. The simulated warehouse transaction is in [the event record](data/study6_forensic_case.json). The [dispatch diagram](figures/fig1_dispatch.pdf) and [two timing arguments](figures/fig2_inference.pdf) show how the public record differs from the realized events.
+Two guarantees lead to different decisions. A lease can reproduce all starts and finishes that would occur under a freeze of the old resources through validation. Alternatively, it can ensure that a designated set of changes takes effect. The [warehouse example](figures/fig1_revision.pdf) shows the evidence available to the coordinator. A [three-task schedule](figures/fig2_leases.pdf) shows why an extra reservation can defeat the second guarantee, and the [timing diagram](figures/fig3_bounds.pdf) distinguishes an inferred visit from a reported one.
 
-## Check the distribution
+[Online Resource 1](supplementary/Online_Resource_1_ESM.pdf) contains the model comparisons, proofs, counterexamples and extended results. This repository provides the simulation code and data for synthetic missions. The implementation and test suite are in [code/fapr](code/fapr), the experiment drivers and statistical routines in [campaign](campaign).
 
-Run the verifier from a clean checkout before regenerating files. It needs only the Python standard library.
+[![Five workstations and the timing of the nine proposed edits in the warehouse example](figures/warehouse_revision.png)](figures/fig1_revision.pdf)
+
+## Verify the release
+
+From a clean checkout, run the following command with Python 3.12. Only the standard library is required.
 
 ```sh
 python3 -B verify_artifact.py
 ```
 
-The verifier checks SHA-256 digests and runs 64 unit tests. It independently replays 20 stress instances, reconstructs 31 clip crossings from 21 missions, compares their exact fractions with [the crossing table](supplementary/radius_crossings.csv), and checks selected results against the supplied records. The 120 rational LP cases and four event digests are checked against saved reports. Repeating the entire simulation and measuring planning time require the separate Linux workflow below.
+This checks the [file digests](SHA256SUMS), runs 64 unit tests, recomputes the auxiliary rational LPs and replays the warehouse case. It also verifies the service-bound diagnostics, the 31 price crossings, the basic primal–dual construction, the paired tests, policy totals and the complete five-task enumeration. Other checks use the archived results. Verification leaves the inputs unchanged.
 
-## Follow the evidence
+### Evidence by decision
 
-| Question | Evidence | Interpretation |
+| Decision | Evidence | Reading the result |
 |---|---|---|
-| Can a smaller lease reproduce full freezing? | [Coverage](figures/fig4_evidence.pdf) · [Fixed proposals](data/fixed_candidate_hierarchy.csv) | The public bounds retained 4,300 of 4,459 valid instance–lease pairs in the small discrete model. Each tested trace-preserving rule reproduced the reference on 600 realized replays. |
-| What happens to makespan? | [Paired effects](figures/fig5_effects.pdf) · [Mission records](data/mission_rows.csv) | In 100 persistent-degradation missions, layered repair installed 2,744 protected edits and 649 optional edits. The mean fell by 40.74 units relative to safe atomic repair. Eligibility and the lease objective also change. With pinning and layering fixed, changing inference alone saved 0.91 units, with a block interval spanning zero. |
-| What if a rejection is expensive? | [Penalty sweep](figures/fig6_penalty.pdf) · [Calibration](data/calibration.json) | Each held-out seed is priced using the other nine seeds. A transaction contributes once if any group fails. |
-| Which timing bound failed? | [Stress replay](supplementary/check_stress.py) | When both duration limits were wrong, 25 start errors and 54 finish errors overlapped on nine observations. The 79 errors refer to 10,400 scalar checks. |
-| How far can prices move? | [Price thresholds](figures/fig3_price.pdf) · [All certificates](data/stability_certificates.csv) | Over the 31 crossings, restricting both families to minimal sets understated 14 radii. Restricting only the strong family understated 17. |
-| What consumes planning time? | [Timing](figures/fig7_timing.pdf) · [Solver data](data/solver_benchmark.csv) · [Effective clocks](data/physical_deadline.csv) | A certificate took 2.32 ms at the median on the 200-robot lexicographic frontiers. Rollouts consumed 81.4% of the measured full-episode time for layered planning at that size. |
+| Require trace equality or guarantee selected transfers | [Guarantee families](supplementary/guarantees.csv) · [Trace certificates](figures/fig5_certificates.pdf) | In a post hoc enumeration of 1,024 instances, 402 admitted both guarantees. Installation alone offered more choices in 207 and saved at least one resource at unit prices in 109. The denominator of 4,459 for trace coverage includes traces that end in rejection. |
+| Use incomplete histories | [Epoch and ceiling comparisons](supplementary/boundary_checks.json) · [Replay](supplementary/check_boundaries.py) | The paper’s short-history calculation uses the conservative tie test at a positive origin. With ceilings it detects 53 of 554 failures, compared with 324 using full history. The archived short-history variant permits the initial tie and detects 57. The separate fixed-proposal replay removes 17 early ceilings by using a valid bound of twice nominal while preserving all 600 event sequences. |
+| Rely on a quoted resource price | [Clipping](figures/fig4_clipping.pdf) · [Certificates](data/stability_certificates.csv) · [Exact comparisons](supplementary/radius_crossings.csv) | When a price reaches zero before the threshold, restricting the signed formula to minimal sets may underestimate the radius. This happened in 14 of 31 crossings when both families were restricted and in 17 when only the strong family was restricted. |
+| Admit optional transfers | [Paired effects](figures/fig6_paired.pdf) · [Policy totals](supplementary/policy_accounting.csv) · [Mission records](data/mission_rows.csv) | In 100 missions with persistent degradation, 2S-Layered installed 2,744 protected and 649 optional edits. Its mean makespan was 40.74 units below 2S-Safe. With the layered policy and forecast design fixed, the mean change from online ST to 2S was −0.91, with a 95% seed-block interval of [−2.16, 0.03]. |
+| Set a penalty for rejection | [Price sweep](figures/fig7_penalty.pdf) · [Calibration](data/calibration.json) | Each fit holds out one seed. A transaction contributes once if any group is rejected. The policies generate different histories at different prices. |
+| Rely on service bounds | [Diagnostic replay](supplementary/check_stress.py) | With both duration limits wrong, 25 start and 54 finish violations overlapped on nine observations. This gives 70 affected task observations and 79 failed scalar checks. |
+| Renew a guarantee after planning | [Timing](figures/fig8_runtime.pdf) · [Frontiers](data/solver_benchmark.csv) · [Activation](data/physical_deadline.csv) | At 200 robots the median certified solve took 2.32 ms under the lexicographic objective. Rollouts used 81.4% of mean planning time per mission. Both the original and rechecked policies installed every edit they designated for protection. |
 
-The dispatch model, frontier bounds, exact and approximate solvers, group validation and tests are in [code/fapr](code/fapr). The [campaign](campaign) directory contains the drivers, statistical analysis and output checks. The [data](data) directory includes 23 unchanged result tables, a redacted provenance record, a digest catalogue and a test transcript. The catalogue also covers intermediate checkpoints available from the authors. Historical provenance describes the original run. The distribution uses relative input paths and a portable launcher. The release manifest is [SHA256SUMS](SHA256SUMS).
+### Inspect a solver certificate
 
-## Rebuild individual results
+[The fixed problems and certificates](supplementary/frontier_certificates.json) include the ordered mandatory rows, job supports, nominal prices, row prices and resource allocations of the shared budgets. The [independent checker](supplementary/check_frontiers.py) uses exact arithmetic for the original binary coefficients. It recomputes the optima by branching on a remaining row while remembering the charges already paid. It checks the certificates, hashes and the feasibility and costs of all 2,450 solver results. The lexicographic dual bounds the primary cost only.
 
 ```sh
-python3 -I -B -S supplementary/check_stress.py
-python3 -I -B -S supplementary/check_radius.py > crossings.csv
-cmp crossings.csv supplementary/radius_crossings.csv
-python3 -B supplementary/generate_esm_tables.py
+python3 -I -B -S supplementary/check_frontiers.py
 ```
 
-The table generator writes `supplementary/esm_s3_s9_tables.tex`. Set `FAPR_OUT_TEX` for a different destination. Figures 3–7 use NumPy, Matplotlib, Pillow and Arial or a metrically compatible fallback.
+### Reconstruct selected results
+
+Run these commands independently. They write derived outputs in the current directory. Use a working copy to keep the published checksums intact.
 
 ```sh
+python3 -I -B -S supplementary/compare_guarantees.py --csv enumeration.csv
+cmp enumeration.csv supplementary/guarantees.csv
+python3 -I -B -S supplementary/policy_accounting.py > accounting.csv
+cmp accounting.csv supplementary/policy_accounting.csv
+python3 -I -B -S supplementary/check_radius.py --replay > crossings.csv
+cmp crossings.csv supplementary/radius_crossings.csv
+python3 -I -B -S supplementary/replay_repair.py --scope selection --workers 4
+python3 -I -B -S supplementary/replay_repair.py --scope policies --workers 4
+python3 -I -B -S supplementary/replay_repair.py --scope prices --workers 4
+python3 -I -B supplementary/replay_repair.py --scope baselines --workers 4
+FAPR_OUT_TEX=tables.tex python3 -B supplementary/generate_esm_tables.py
+```
+
+The first script expects a new output path. The full price replay uses the original calculation for 1,008 certificates and a separate enumeration for the crossings. The selection replay checks all 297 transactions used to identify the [illustrative case](data/study6_forensic_case.json). The policy replay compares 2,800 mission–policy executions under 14 online policies with their archived event digests, makespans, reservations and decisions. The price and baseline scopes cover the other 4,800 and 2,600 rows respectively. The campaign used PuLP 3.3.2 with CBC 2.10.3 for the baseline replay. An alternative exact solver can select a different lease at the same objective value and thereby change the execution. The pricing and online-policy checks use only the standard library.
+
+For a separate sensitivity check replace `--scope baselines` with `--scope ties`. This also solves the baselines by branch-and-reduce, compares the exact costs at the first choice of different resources and reports changes in events and makespan. The two backends first chose different optimal leases in 12 of the 2,600 runs. Only two event sequences changed, both under the direct rule using precedence minima.
+
+The [clock records](supplementary/clock_receipts.json) preserve 60 selected proposals from the timing runs and the ten instances of pruning. To reconstruct the leases and check execution at the original measured times, run the following command. It checks the event digests for 180 pairs, then compares pruning and retention of the original lease and proposal at the same delay in the five transactions that continued. This holds selection and timing fixed.
+
+```sh
+python3 -I -B -S supplementary/check_clock.py --replay
+```
+
+With NumPy installed, the following command recreates the percentile intervals. It verifies all 1,088 rows of [the primary comparison file](data/primary_baseline_contrasts.csv) and the 2,841 Study 2 seed-block rows of [the larger table](data/paired_statistics.csv). These collections overlap. It also enumerates 186,624 ordered resamples within role counts as a post hoc sensitivity check for pinned layered repair in regime B. The pooled analysis used in Figure 6 allows the role counts to vary.
+
+```sh
+python3 -B supplementary/check_pairs.py --intervals
+```
+
+The [calibration controls](supplementary/calibration_controls.csv) contain a timing-free export of 800 behaviour episodes. The first command checks these episodes and the 1,084 labels and recomputes all 80 training fits. It also compares the two behaviour policies under two-sided inference and the three baseline policies with identical realised traces. The layered behaviour duplicates an evaluation policy. The second command loads the campaign's original audit model and requires NumPy and SciPy.
+
+```sh
+python3 -I -B supplementary/check_controls.py --intervals --replay --workers 4
+python3 -I -B -S supplementary/check_stress.py --snapshots stress.csv
+python3 -I -B supplementary/check_boundaries.py > boundaries.json
+cmp boundaries.json supplementary/boundary_checks.json
+```
+
+The stress check writes one row for each of 60 snapshots, including the eight in which both methods encountered inconsistent evidence. Figure 5b and Table S4 distinguish the post hoc replays from the original files. The short and full histories differ in both time origin and initial availability information. Guarding an underestimated duration cap against visible excesses and cycles can still miss hidden breaches. The timing comparisons and the service model for rolling repair remain separate.
+
+## Rebuild the figures
+
+The [editable masters](figures/masters) include three PowerPoint files and five SVGs. The warehouse view uses the simulated station coordinates. The repository includes its rendered PNG and camera projection, so regenerating the drawing does not require Blender.
+
+- For Figures 1–3 install PyMuPDF and make LibreOffice's `soffice` available on the command path. Set `CVPR_FIGURE` to a checkout of [CVPR-Figure at the tested revision](https://github.com/ChizkiyahuOhayon/CVPR-Figure/tree/8adb0d6b881ed0c8643657ccd1b2f43258d4a3d1).
+- For Figures 4–8 use NumPy, Matplotlib and Pillow. For consistent lettering install Arial. Renderer and font substitutions can change the output.
+- To regenerate the scene, optionally run `blender -b -t 6 -P figures/scripts/station_scene.py` with Blender 5.2 before drawing. The diagram script strips render metadata.
+
+```sh
+PYTHONPATH="$CVPR_FIGURE/scripts" python3 -B figures/scripts/diagrams.py
 python3 -B figures/scripts/plot_results.py
 ```
 
-Figures 1 and 2 have editable [PowerPoint masters](figures/masters). The station view is the only rendered scene. The distribution includes its PNG. To rebuild that scene, run Blender 5.2 in background mode. For the diagrams, put the scripts directory of [CVPR-Figure](https://github.com/ChizkiyahuOhayon/CVPR-Figure/tree/8adb0d6b881ed0c8643657ccd1b2f43258d4a3d1) on `PYTHONPATH`, install PyMuPDF and make LibreOffice's `soffice` available on `PATH`.
+These commands replace the corresponding figures and masters. Use a separate checkout when testing regeneration.
 
-```sh
-blender -b -t 4 -P figures/scripts/station_scene.py
-PYTHONPATH="$CVPR_FIGURE/scripts" python3 -B figures/scripts/diagrams.py
-```
+## Run the computational experiment
 
-Set `CVPR_FIGURE` to the checkout directory of that dependency. Figure scripts replace the corresponding files under `figures/`. Use a working copy. Fonts, renderers and document timestamps can affect file digests.
+The [data directory](data) contains 23 unchanged campaign data files, a redacted provenance record, test output and the original campaign manifest without the private provenance entry. That manifest describes the original run, including intermediate files outside this distribution. The separate repository checksum file covers this release.
 
-## Run the computational campaign
-
-Use a fresh Linux checkout without a `results/` directory. The reference environment used Python 3.12.3, NumPy 1.26.4, SciPy 1.13.1, PuLP 3.3.2 and CBC 2.10.3 with 64 single-threaded workers. The first command below selects the interpreter in the active environment. The preflight checks the input and dependencies and exercises the packaging steps. Only the last command launches the campaign.
+Use a fresh Linux checkout without a `results/` directory. The reference environment used Python 3.12.3, NumPy 1.26.4, SciPy 1.13.1 and PuLP 3.3.2 with CBC 2.10.3. The full run uses 64 single-threaded workers. Preflight checks dependencies, the candidate inputs, the tests and the snapshot layout.
 
 ```sh
 export CAMPAIGN_PYTHON="$(command -v python3)"
@@ -63,6 +112,6 @@ bash campaign/run_campaign.sh --preflight
 bash campaign/run_campaign.sh
 ```
 
-The driver reads [the candidate inputs](data/source_candidates.json). It writes new results, a test log, source snapshot and manifest under `results/`. Local provenance includes machine and path information. Review it before sharing. All missions are synthetic. Observed wall-clock times depend on the host and solver build.
+The driver reads [candidate inputs](data/source_candidates.json) and writes new results under `results/`. The original launch paths have been made portable. Local provenance includes machine and path information. Review it before sharing. Hardware and system load affect measured times and can affect decisions that use elapsed time.
 
 [MIT license](LICENSE)

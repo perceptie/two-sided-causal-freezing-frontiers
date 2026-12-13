@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Standalone one-command verification script for the paper:
-'Which edits can still be installed? Two-sided freezing frontiers for multi-robot rescheduling'.
+'Selective resource freezing for multi-robot rescheduling under partial observation'.
 
 Runs with the Python 3 standard library only (no external packages required).
 Verifies:
   1. SHA-256 digests of every tracked artifact file (SHA256SUMS or esm2_contents_sha256.json).
   2. All 64 unit tests across the exact two-sided closure, primal-dual split,
      layered partial-commit, pinned rollout, and clipped stability radius modules.
-  3. Stored LP and certificate checks, plus recomputation of both errors at 31 crossings.
+  3. All 120 auxiliary rational LPs, plus both errors at 31 price crossings.
   4. Headline empirical metrics across Gate 0 and Studies 1--6, including exact
      Study 6 transaction replay SHA-256 receipts.
+  5. Enumeration of the guarantee families, the split construction and policy totals.
+  6. Diagnostic stress replay, the warehouse case and Study 2 controls and tests.
+  7. All 350 fixed-frontier dual witnesses and optima, with exact arithmetic.
+  8. All 180 pairs of two-sided activation and recheck records, without retiming.
 """
 import csv
 import shutil
@@ -89,7 +93,8 @@ def source_tree():
                     with tf.extractfile(entry) as src, path.open("xb") as dst:
                         shutil.copyfileobj(src, dst)
         (tree / "data").mkdir(exist_ok=True)
-        for name in ("source_candidates.json", "stability_certificates.csv", "mission_rows.csv"):
+        for name in ("source_candidates.json", "stability_certificates.csv", "mission_rows.csv",
+                     "semantics_exact.json","study6_forensic_case.json","calibration.json","calibration_samples.json"):
             shutil.copyfile(ROOT / name, tree / "data" / name)
         yield tree, ROOT
 
@@ -206,6 +211,34 @@ def main() -> None:
     check_digests()
     with source_tree() as (tree, scripts):
         run_unit_tests(tree)
+        subprocess.run([sys.executable, "-I", "-B", "-S", str(scripts / "check_frontiers.py"),
+                        "--data", str(resolve_data_dir())], check=True)
+        subprocess.run([sys.executable, "-I", "-B", "-S", str(scripts / "check_clock.py"),
+                        "--data", str(resolve_data_dir())], check=True)
+        boundary=json.loads((scripts/"boundary_checks.json").read_text())
+        recorded=json.loads((resolve_data_dir()/"semantics_mid.json").read_text())
+        assert boundary["mid"]["view_sha256"]==recorded["view_sha256"]
+        counts=boundary["mid"]["counts"]
+        for mode,expected in {"epoch_inf":(2008,45),"epoch_cap":(2002,53),
+                              "WC_inf":(1885,206),"WC_cap":(1744,324)}.items():
+            assert (counts[mode]["min_locks"],counts[mode]["doomed"])==expected
+        for t,arm in boundary["fixed"]["by_latency"].items():
+            assert arm["1.8"]["early_upper"]==17 and arm["1.8"]["affected"]==9
+            assert not arm["2.0"]["early_upper"] and arm["2.0"]["trace_equal"]==120
+        assert set(boundary["fixed"]["by_latency"])=={"0","1","2","3","5"}
+        print("[PASS] Archived view digest and post hoc ceiling and epoch summaries checked.")
+        subprocess.run([sys.executable,"-I","-B","-S",str(scripts/"check_controls.py"),
+                        "--root",str(tree)],check=True)
+        lp = subprocess.check_output([sys.executable,"-I","-B","-S","-c",
+            "import json,sys;sys.path.insert(0,sys.argv[1]);"
+            "from fapr.verify_theorems import verify_solvers;"
+            "print(json.dumps(verify_solvers('br',120)))",str(tree/"code")],text=True)
+        assert json.loads(lp)==json.loads((resolve_data_dir()/"rational_lp_120.json").read_text(encoding="utf-8"))
+        print("[PASS] Auxiliary rational LP calculations and solver properties recomputed.")
+        subprocess.run([sys.executable, "-I", "-B", "-S", str(scripts / "check_pairs.py"),
+                        "--data", str(resolve_data_dir())], check=True)
+        subprocess.run([sys.executable, "-I", "-B", "-S", str(scripts / "replay_repair.py"),
+                        "--root", str(tree)], check=True)
         subprocess.run([sys.executable, "-I", "-B", "-S", str(scripts / "check_stress.py"),
                         "--root", str(tree)], check=True)
         result = subprocess.run(
@@ -214,6 +247,17 @@ def main() -> None:
         )
         assert result.stdout == (scripts / "radius_crossings.csv").read_text(encoding="utf-8")
         print("[PASS] All 31 crossing rows match the independent enumeration.")
+        subprocess.run([sys.executable, "-I", "-B", "-S", str(scripts / "split_example.py"),
+                        "--root", str(tree)], check=True)
+        account = subprocess.check_output([sys.executable,"-I","-B","-S",
+                  str(scripts / "policy_accounting.py"),"--data",str(tree / "data")],text=True)
+        assert account == (scripts / "policy_accounting.csv").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as path:
+            comparison = Path(path) / "guarantees.csv"
+            subprocess.run([sys.executable,"-I","-B","-S", str(scripts / "compare_guarantees.py"),
+                            "--root",str(tree),"--csv",str(comparison)],check=True)
+            assert comparison.read_bytes() == (scripts / "guarantees.csv").read_bytes()
+        print("[PASS] Post hoc guarantee sets, unit costs and policy accounting match.")
     check_metrics(resolve_data_dir())
     print("ALL ARTIFACT VERIFICATION CHECKS PASSED.")
 

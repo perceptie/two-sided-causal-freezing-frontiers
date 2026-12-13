@@ -3,7 +3,8 @@
 
 Run python3 -I -B -S supplementary/check_radius.py [--root REPOSITORY].
 The audit writes CSV to stdout and a short verification summary to stderr.
-Only the public instance, frontier and price constructors are reused.
+The default enumeration reuses only the public instance, frontier and price constructors.
+With --replay, the original campaign method is also run on all 168 proposals.
 """
 
 import argparse
@@ -158,11 +159,42 @@ def audit(root):
     return results
 
 
+def replay_grid(root):
+    """Run the original 168 x 3 x 2 grid and compare every field, including the witnesses."""
+    sys.path[:0]=[str(root/"code"),str(root/"campaign")]
+    from fapr import run_experiments as exp
+    from radius import radius
+    from common import source_cases
+    exp.ARCHIVE=source_cases()
+    def key(r):
+        return r["mission"],r["direct"],r["equivalent"],r["prices"]
+    with (root/"data"/"stability_certificates.csv").open(newline="") as stream:
+        expected={key(r):r for r in csv.DictReader(stream)}
+    require(len(expected)==1008, "incomplete price grid")
+    for proposal in exp.jobs(4,exp.ARCHIVE):
+        for r in radius(proposal):
+            archived=expected.pop(key(r))
+            require(r.keys()==archived.keys(),"field mismatch")
+            for field,value in r.items():
+                if isinstance(value,(dict,list)):
+                    match = value==json.loads(archived[field])
+                elif value is None:
+                    match = archived[field]==""
+                else:
+                    match = str(value)==archived[field]
+                require(match,f"replay mismatch {key(r)} {field}: {value} vs {archived[field]}")
+    require(not expected,"unmatched prices")
+    print("Original pricing code reproduced all 1,008 certificate records.",file=sys.stderr)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1],
                         help="public repository root (default: parent of supplementary/)")
+    parser.add_argument("--replay", action="store_true", help="also rerun the entire price grid")
     args = parser.parse_args()
+    if args.replay:
+        replay_grid(args.root.resolve())
     rows = audit(args.root.resolve())
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(("mission", "weak", "strong", "resources", "outsiders", "exact",

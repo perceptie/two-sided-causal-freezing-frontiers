@@ -1,0 +1,1118 @@
+{
+  "fixed": {
+    "by_latency": {
+      "0": {
+        "1.8": {
+          "accepted_cap": 89,
+          "affected": 9,
+          "cells": 120,
+          "changed_lock_count": 0,
+          "cycle": 8,
+          "early_upper": 17,
+          "fallback": 31,
+          "finite_without_fallback": 1131,
+          "locks": 980,
+          "occupancy": 980.0,
+          "predicted_abort": 0,
+          "trace_equal": 120,
+          "unchecked_excess": 80,
+          "visible_excess": 29
+        },
+        "2.0": {
+          "accepted_cap": 120,
+          "affected": 0,
+          "cells": 120,
+          "changed_lock_count": 5,
+          "cycle": 0,
+          "early_upper": 0,
+          "fallback": 0,
+          "finite_without_fallback": 1424,
+          "locks": 975,
+          "occupancy": 975.0,
+          "predicted_abort": 0,
+          "trace_equal": 120,
+          "unchecked_excess": 0,
+          "visible_excess": 0
+        }
+      },
+      "1": {
+        "1.8": {
+          "accepted_cap": 89,
+          "affected": 9,
+          "cells": 120,
+          "changed_lock_count": 0,
+          "cycle": 8,
+          "early_upper": 17,
+          "fallback": 31,
+          "finite_without_fallback": 1135,
+          "locks": 991,
+          "occupancy": 8955.0,
+          "predicted_abort": 0,
+          "trace_equal": 120,
+          "unchecked_excess": 80,
+          "visible_excess": 29
+        },
+        "2.0": {
+          "accepted_cap": 120,
+          "affected": 0,
+          "cells": 120,
+          "changed_lock_count": 5,
+          "cycle": 0,
+          "early_upper": 0,
+          "fallback": 0,
+          "finite_without_fallback": 1426,
+          "locks": 992,
+          "occupancy": 8960.0,
+          "predicted_abort": 0,
+          "trace_equal": 120,
+          "unchecked_excess": 0,
+          "visible_excess": 0
+        }
+      },
+      "2": {
+        "1.8": {
+          "accepted_cap": 89,
+          "affected": 9,
+          "cells": 120,
+          "changed_lock_count": 0,
+          "cycle": 8,
+          "early_upper": 17,
+          "fallback": 31,
+          "finite_without_fallback": 1135,
+          "locks": 1011,
+          "occupancy": 17011.0,
+          "predicted_abort": 0,
+          "trace_equal": 120,
+          "unchecked_excess": 80,
+          "visible_excess": 29
+        },
+        "2.0": {
+          "accepted_cap": 120,
+          "affected": 0,
+          "cells": 120,
+          "changed_lock_count": 3,
+          "cycle": 0,
+          "early_upper": 0,
+          "fallback": 0,
+          "finite_without_fallback": 1426,
+          "locks": 1010,
+          "occupancy": 17002.0,
+          "predicted_abort": 0,
+          "trace_equal": 120,
+          "unchecked_excess": 0,
+          "visible_excess": 0
+        }
+      },
+      "3": {
+        "1.8": {
+          "accepted_cap": 89,
+          "affected": 9,
+          "cells": 120,
+          "changed_lock_count": 0,
+          "cycle": 8,
+          "early_upper": 17,
+          "fallback": 31,
+          "finite_without_fallback": 1135,
+          "locks": 1014,
+          "occupancy": 24870.0,
+          "predicted_abort": 0,
+          "trace_equal": 120,
+          "unchecked_excess": 80,
+          "visible_excess": 29
+        },
+        "2.0": {
+          "accepted_cap": 120,
+          "affected": 0,
+          "cells": 120,
+          "changed_lock_count": 3,
+          "cycle": 0,
+          "early_upper": 0,
+          "fallback": 0,
+          "finite_without_fallback": 1426,
+          "locks": 1013,
+          "occupancy": 24857.0,
+          "predicted_abort": 0,
+          "trace_equal": 120,
+          "unchecked_excess": 0,
+          "visible_excess": 0
+        }
+      },
+      "5": {
+        "1.8": {
+          "accepted_cap": 89,
+          "affected": 9,
+          "cells": 120,
+          "changed_lock_count": 0,
+          "cycle": 8,
+          "early_upper": 17,
+          "fallback": 31,
+          "finite_without_fallback": 1135,
+          "locks": 1022,
+          "occupancy": 40942.0,
+          "predicted_abort": 0,
+          "trace_equal": 120,
+          "unchecked_excess": 80,
+          "visible_excess": 29
+        },
+        "2.0": {
+          "accepted_cap": 120,
+          "affected": 0,
+          "cells": 120,
+          "changed_lock_count": 1,
+          "cycle": 0,
+          "early_upper": 0,
+          "fallback": 0,
+          "finite_without_fallback": 1426,
+          "locks": 1023,
+          "occupancy": 40963.0,
+          "predicted_abort": 0,
+          "trace_equal": 120,
+          "unchecked_excess": 0,
+          "visible_excess": 0
+        }
+      }
+    },
+    "cells": 120,
+    "distinct_inputs": 120,
+    "distinct_proposal_traces_at_3": 114,
+    "early_upper_events": [
+      [
+        "generated-16-2-sparse-1001",
+        0,
+        1.8,
+        10,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-16-2-sparse-1001",
+        1,
+        1.8,
+        10,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-16-2-sparse-1001",
+        2,
+        1.8,
+        10,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-16-2-sparse-1001",
+        3,
+        1.8,
+        10,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-16-2-sparse-1001",
+        5,
+        1.8,
+        10,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-16-3-sparse-1005",
+        0,
+        1.8,
+        7,
+        16.2,
+        17.0,
+        false
+      ],
+      [
+        "generated-16-3-sparse-1005",
+        0,
+        1.8,
+        9,
+        19.8,
+        22.0,
+        false
+      ],
+      [
+        "generated-16-3-sparse-1005",
+        1,
+        1.8,
+        7,
+        16.2,
+        17.0,
+        false
+      ],
+      [
+        "generated-16-3-sparse-1005",
+        1,
+        1.8,
+        9,
+        19.8,
+        22.0,
+        false
+      ],
+      [
+        "generated-16-3-sparse-1005",
+        2,
+        1.8,
+        7,
+        16.2,
+        17.0,
+        false
+      ],
+      [
+        "generated-16-3-sparse-1005",
+        2,
+        1.8,
+        9,
+        19.8,
+        22.0,
+        false
+      ],
+      [
+        "generated-16-3-sparse-1005",
+        3,
+        1.8,
+        7,
+        16.2,
+        17.0,
+        false
+      ],
+      [
+        "generated-16-3-sparse-1005",
+        3,
+        1.8,
+        9,
+        19.8,
+        22.0,
+        false
+      ],
+      [
+        "generated-16-3-sparse-1005",
+        5,
+        1.8,
+        7,
+        16.2,
+        17.0,
+        false
+      ],
+      [
+        "generated-16-3-sparse-1005",
+        5,
+        1.8,
+        9,
+        19.8,
+        22.0,
+        false
+      ],
+      [
+        "generated-32-2-sparse-1003",
+        0,
+        1.8,
+        116,
+        9.0,
+        10.0,
+        false
+      ],
+      [
+        "generated-32-2-sparse-1003",
+        1,
+        1.8,
+        116,
+        9.0,
+        10.0,
+        false
+      ],
+      [
+        "generated-32-2-sparse-1003",
+        2,
+        1.8,
+        116,
+        9.0,
+        10.0,
+        false
+      ],
+      [
+        "generated-32-2-sparse-1003",
+        3,
+        1.8,
+        116,
+        9.0,
+        10.0,
+        false
+      ],
+      [
+        "generated-32-2-sparse-1003",
+        5,
+        1.8,
+        116,
+        9.0,
+        10.0,
+        false
+      ],
+      [
+        "generated-32-3-sparse-1004",
+        0,
+        1.8,
+        15,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-32-3-sparse-1004",
+        1,
+        1.8,
+        15,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-32-3-sparse-1004",
+        2,
+        1.8,
+        15,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-32-3-sparse-1004",
+        3,
+        1.8,
+        15,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-32-3-sparse-1004",
+        5,
+        1.8,
+        15,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1002",
+        0,
+        1.8,
+        128,
+        11.2,
+        12.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1002",
+        0,
+        1.8,
+        243,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1002",
+        1,
+        1.8,
+        128,
+        11.2,
+        12.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1002",
+        1,
+        1.8,
+        243,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1002",
+        2,
+        1.8,
+        128,
+        11.2,
+        12.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1002",
+        2,
+        1.8,
+        243,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1002",
+        3,
+        1.8,
+        128,
+        11.2,
+        12.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1002",
+        3,
+        1.8,
+        243,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1002",
+        5,
+        1.8,
+        128,
+        11.2,
+        12.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1002",
+        5,
+        1.8,
+        243,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        0,
+        1.8,
+        39,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        0,
+        1.8,
+        40,
+        10.8,
+        12.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        0,
+        1.8,
+        48,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        0,
+        1.8,
+        53,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        0,
+        1.8,
+        56,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        0,
+        1.8,
+        58,
+        16.2,
+        17.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        0,
+        1.8,
+        60,
+        16.2,
+        18.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        1,
+        1.8,
+        39,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        1,
+        1.8,
+        40,
+        10.8,
+        12.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        1,
+        1.8,
+        48,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        1,
+        1.8,
+        53,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        1,
+        1.8,
+        56,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        1,
+        1.8,
+        58,
+        16.2,
+        17.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        1,
+        1.8,
+        60,
+        16.2,
+        18.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        2,
+        1.8,
+        39,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        2,
+        1.8,
+        40,
+        10.8,
+        12.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        2,
+        1.8,
+        48,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        2,
+        1.8,
+        53,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        2,
+        1.8,
+        56,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        2,
+        1.8,
+        58,
+        16.2,
+        17.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        2,
+        1.8,
+        60,
+        16.2,
+        18.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        3,
+        1.8,
+        39,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        3,
+        1.8,
+        40,
+        10.8,
+        12.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        3,
+        1.8,
+        48,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        3,
+        1.8,
+        53,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        3,
+        1.8,
+        56,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        3,
+        1.8,
+        58,
+        16.2,
+        17.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        3,
+        1.8,
+        60,
+        16.2,
+        18.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        5,
+        1.8,
+        39,
+        7.2,
+        8.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        5,
+        1.8,
+        40,
+        10.8,
+        12.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        5,
+        1.8,
+        48,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        5,
+        1.8,
+        53,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        5,
+        1.8,
+        56,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        5,
+        1.8,
+        58,
+        16.2,
+        17.0,
+        false
+      ],
+      [
+        "generated-64-2-sparse-1004",
+        5,
+        1.8,
+        60,
+        16.2,
+        18.0,
+        false
+      ],
+      [
+        "generated-64-3-dense-1005",
+        0,
+        1.8,
+        16,
+        19.8,
+        22.0,
+        false
+      ],
+      [
+        "generated-64-3-dense-1005",
+        1,
+        1.8,
+        16,
+        19.8,
+        22.0,
+        false
+      ],
+      [
+        "generated-64-3-dense-1005",
+        2,
+        1.8,
+        16,
+        19.8,
+        22.0,
+        false
+      ],
+      [
+        "generated-64-3-dense-1005",
+        3,
+        1.8,
+        16,
+        19.8,
+        22.0,
+        false
+      ],
+      [
+        "generated-64-3-dense-1005",
+        5,
+        1.8,
+        16,
+        19.8,
+        22.0,
+        false
+      ],
+      [
+        "generated-64-3-sparse-1003",
+        0,
+        1.8,
+        40,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-3-sparse-1003",
+        1,
+        1.8,
+        40,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-3-sparse-1003",
+        2,
+        1.8,
+        40,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-3-sparse-1003",
+        3,
+        1.8,
+        40,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-3-sparse-1003",
+        5,
+        1.8,
+        40,
+        12.6,
+        14.0,
+        false
+      ],
+      [
+        "generated-64-4-sparse-1002",
+        0,
+        1.8,
+        17,
+        14.4,
+        15.0,
+        false
+      ],
+      [
+        "generated-64-4-sparse-1002",
+        1,
+        1.8,
+        17,
+        14.4,
+        15.0,
+        false
+      ],
+      [
+        "generated-64-4-sparse-1002",
+        2,
+        1.8,
+        17,
+        14.4,
+        15.0,
+        false
+      ],
+      [
+        "generated-64-4-sparse-1002",
+        3,
+        1.8,
+        17,
+        14.4,
+        15.0,
+        false
+      ],
+      [
+        "generated-64-4-sparse-1002",
+        5,
+        1.8,
+        17,
+        14.4,
+        15.0,
+        false
+      ]
+    ],
+    "exceed_1_8": 120
+  },
+  "mid": {
+    "counts": {
+      "DAG": {
+        "leases": 32996,
+        "min_locks": 2149,
+        "more_leases_vs_JPS": 0,
+        "rows": 8104,
+        "safe": 4494,
+        "smaller_min_vs_JPS": 0
+      },
+      "JPS": {
+        "leases": 35690,
+        "min_locks": 2052,
+        "more_leases_vs_JPS": 0,
+        "rows": 7327,
+        "safe": 5662,
+        "smaller_min_vs_JPS": 0
+      },
+      "ST": {
+        "leases": 35481,
+        "min_locks": 2073,
+        "more_leases_vs_JPS": 0,
+        "rows": 7558,
+        "safe": 5434,
+        "smaller_min_vs_JPS": 0
+      },
+      "WC_cap": {
+        "JPS_numeric_unlocks": 289,
+        "Z": 2236,
+        "Z_cert_after_trigger": 3,
+        "Z_truth_after_trigger": 5,
+        "Z_truth_after_zero": 1491,
+        "direct_feedback": 5583,
+        "doomed": 324,
+        "doomed_units": 377,
+        "feedback_improved_B": 84,
+        "feedback_numeric_unlocks": 0,
+        "feedback_unlocked_Z": 76,
+        "finite_finish_upper": 14762,
+        "finite_start_upper": 14762,
+        "full_traces": 1024,
+        "leases": 45349,
+        "max_outer_rounds": 6,
+        "min_locks": 1744,
+        "more_leases_vs_JPS": 412,
+        "new_ST2": 5814,
+        "positive_B": 1491,
+        "positive_anchor": 2671,
+        "rows": 5399,
+        "safe": 5849,
+        "smaller_min_vs_JPS": 273,
+        "snapshots_Z": 959,
+        "snapshots_extra_safe": 112,
+        "snapshots_feedback": 789,
+        "snapshots_positive_B": 743,
+        "task_quads": 36804,
+        "unobserved_anchor": 5545
+      },
+      "WC_inf": {
+        "JPS_numeric_unlocks": 144,
+        "Z": 1301,
+        "Z_cert_after_trigger": 1,
+        "Z_truth_after_trigger": 1,
+        "Z_truth_after_zero": 556,
+        "direct_feedback": 4318,
+        "doomed": 206,
+        "doomed_units": 212,
+        "feedback_improved_B": 29,
+        "feedback_numeric_unlocks": 0,
+        "feedback_unlocked_Z": 24,
+        "finite_finish_upper": 8476,
+        "finite_start_upper": 12892,
+        "full_traces": 1024,
+        "leases": 40684,
+        "max_outer_rounds": 4,
+        "min_locks": 1885,
+        "more_leases_vs_JPS": 255,
+        "new_ST2": 4526,
+        "positive_B": 556,
+        "positive_anchor": 1406,
+        "rows": 6203,
+        "safe": 5782,
+        "smaller_min_vs_JPS": 157,
+        "snapshots_Z": 936,
+        "snapshots_extra_safe": 71,
+        "snapshots_feedback": 725,
+        "snapshots_positive_B": 475,
+        "task_quads": 36804,
+        "unobserved_anchor": 4285
+      },
+      "audit": {
+        "actual_aborts": 554,
+        "candidates": 1024,
+        "known_fault": 512,
+        "observed": 5145,
+        "snapshots": 1024,
+        "task_rows": 18402,
+        "unobserved": 13257
+      },
+      "epoch_cap": {
+        "Z": 252,
+        "direct_feedback": 73,
+        "doomed": 53,
+        "finite_finish_upper": 10794,
+        "finite_start_upper": 10794,
+        "full_traces": 1024,
+        "leases": 38000,
+        "min_locks": 2002,
+        "rows": 7142,
+        "safe": 5664,
+        "snapshots_Z": 223,
+        "task_quads": 36804
+      },
+      "epoch_inf": {
+        "Z": 217,
+        "direct_feedback": 64,
+        "doomed": 45,
+        "finite_finish_upper": 8476,
+        "finite_start_upper": 10724,
+        "full_traces": 1024,
+        "leases": 37363,
+        "min_locks": 2008,
+        "rows": 7166,
+        "safe": 5664,
+        "snapshots_Z": 199,
+        "task_quads": 36804
+      },
+      "instances": {
+        "fork_join": 102,
+        "industrial_workcell": 103,
+        "layered_merge": 102,
+        "random_dag": 103,
+        "spatial_warehouse": 102
+      },
+      "production_bounded_full": {
+        "Z": 7593,
+        "doom": 346,
+        "safe": 6015,
+        "snapshots": 1024
+      },
+      "production_bounded_trigger_only": {
+        "Z": 5625,
+        "doom": 77,
+        "safe": 5805,
+        "snapshots": 1024
+      },
+      "production_unbounded_full": {
+        "Z": 6661,
+        "doom": 225,
+        "safe": 5941,
+        "snapshots": 1024
+      },
+      "production_unbounded_trigger_only": {
+        "Z": 5593,
+        "doom": 70,
+        "safe": 5805,
+        "snapshots": 1024
+      },
+      "tail_inf": {
+        "extended_durations": 9915,
+        "finite_finish_upper": 4238,
+        "finite_start_upper": 6446,
+        "full_traces": 1024,
+        "task_quads": 18402
+      }
+    },
+    "instances": 512,
+    "seed": 20261231,
+    "snapshots_per_instance": 2,
+    "view_sha256": "6aee70c61d0ecd7402d1574fd89b1d9740d09cdb6926f263ba491c49502a737e"
+  }
+}

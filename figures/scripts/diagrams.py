@@ -19,7 +19,7 @@ assert fx["start_upper"]["94"]==0 and fx["lower_bounds_2s"][20]==71
 assert abs(fx["lower_bounds_2s"][2]-(10+52**.5))<1.e-7
 assert [a["team"].count(7) for a in fx["public"]["tasks"] if a["id"] in txn["selected_core"]]==[1]*5
 assert fx["public"]["station_coords"]==[[0,0],[3,0],[6,0],[0,4],[3,4]]
-ink,blue,red,teal,grey,pale="#192F41","#195E8A","#A23D16","#09695E","#506172","#D4DFE6"
+ink,blue,red,teal,grey,pale="#162A43","#294C91","#AA421F","#006D67","#47596D","#D2DFEC"
 white="#FFFFFF"
 
 def clean_png(path):
@@ -33,77 +33,206 @@ def clean_png(path):
         pos+=length
     if blob!=out:path.write_bytes(out)
 
-def box(d,x,y,w,h,text="",color=ink,bold=False,fill=None,size=8.5,align="ctr",name="Label"):
-    assert x>=0 and y>=0 and x+w<=372 and y+h<=d.H
-    text=re.sub(r"\b([sr])(\d+)\b",lambda m:"$"+m[1]+"_{"+m[2]+"}$",text)
-    if name in ("Inference","Operation"):
-        d.begin_group(name)
-        anchor=d.rect(x,y,w,h,fill,None,0,rounded=False,name="Background")
-        fill=None
-    d.rect(x,y,w,h,fill,None,0,rounded=False,name=name,label=text,
-           tstyle=dict(font="Arial",size=size,bold=bold,color=color,align=align))
-    if name in ("Inference","Operation"):
-        d.end_group((x,y,w,h))
-        return anchor
-def line(d,x,y,X,Y,c=grey,w=.6,arrow=False):
-    d.connector([(x,y),(X,Y)],c,w,arrow_end=arrow,name="Link" if arrow else "Rule")
-def heading(d,y,text,w=368,x=2):
-    box(d,x,y,w,13,text,bold=True,align="l",size=9,name="Panel heading")
+def label(d,x,y,w,h,text,c=ink,b=False,f=None,sz=9.4,align="ctr",name="Annotation"):
+    assert -0.01<=x and -0.01<=y and x+w<=372.01 and y+h<=d.H+.01, (text,x,y,w,h)
+    d.rect(x,y,w,h,f,None,0,rounded=False,name=name,label=text,
+           tstyle=dict(font="Arial",size=sz,bold=b,color=c,align=align))
+
+def area(d,x,y,w,h,c,name="Interval",border=None,dash=False):
+    d.rect(x,y,w,h,c,border,.8 if border else 0,dash=dash,rounded=False,name=name)
+
+def line(d,x,y,X,Y,c=grey,w=.7,dash=False,end=False):
+    d.connector([(x,y),(X,Y)],c,w,dash=dash,arrow_end=end,name="Direction" if end else "Rule")
+
+def circ(d,x,y,c=ink,r=2.5,fc=None,name="Event"):
+    d.ellipse(x-r,y-r,2*r,2*r,fc or c,c,1,name=name)
+
+def panel(d,x,y,w,text):
+    label(d,x,y,w,13,text,b=True,align="l",sz=10.3,name="Panel heading")
+
+def cross(d,x,y,r=3.2,c=red):
+    for k in (-1,1):
+        line(d,x-r,y-k*r,x+r,y+k*r,c,1.85)
+
+def check(d,x,y):
+    d.polyline([(x-5,y+.1),(x-1.4,y+3.5),(x+5,y-4.2)],teal,1.85,arrow_end=False,name="Accepted")
+
+def hatch(d,x,y,w,h,c=grey,f="#EDF2F6",name="Lease"):
+    d.begin_group(name)
+    area(d,x,y,w,h,f,name)
+    for i in range(0,int(w+h),5):
+        u=max(0,i-h)
+        v=min(w,i)
+        if v>u+.5:
+            line(d,x+u,y+i-u,x+v,y+i-v,c,.59)
+    d.end_group((x,y,w,h))
+
 def scene(d):
-    heading(d,0,"a   Station layout",178)
-    heading(d,0,"b   Record at the cutoff",174,195)
+    events=[(a["kind"],a["task"],a["time"]) for a in fx["actual_prefix_events"] if 7 in a["team"]]
+    spans=[(i,t,v) for (j,i,t),(k,q,v) in zip(events[::2],events[1::2]) if j=="start" and k=="finish" and q==i]
+    assert spans==[(94,0,10),(26,17,21),(13,26,43),(52,43,51),(6,56,66)]
+    assert [e["task"] for e in fx["observations"][0]["completed"]]==[0,6,48,54]
+    assert [txn["selected_edits"][str(i)]["team"] for i in (13,20)]==[[1,5,11],[1,8,12]]
+    panel(d,1,0,149,"a   Workstations")
+    panel(d,164,0,207,"b   Service history of R7")
     png=dest/"warehouse.png"
     clean_png(png)
-    d.picture(1,15,183,134.2,str(png))
+    d.picture(0,14,157,125.6,str(png))
     d.shapes[-1]=re.sub(r"<a:ln .*?</a:ln>","<a:ln><a:noFill/></a:ln>",d.shapes[-1])
-    for i,x,y,c in [(3,34,46,grey),(4,93,46,teal),(0,34,120,grey),(1,93,120,red),(2,151,120,blue)]:
-        box(d,x-11,y-6,22,12,f"s{i}",white,True,c,name="Station")
-    box(d,41,73,67,13,"5 travel units",blue,True,white,8.2)
-    line(d,108,79.5,121,79.5,blue,.8)
-    line(d,195,19,370,19,ink,.7)
-    for x,w,txt in [(195,27,"Task"),(222,28,"Bay"),(250,54,"Service"),(304,66,"Reported")]:
-        box(d,x,20,w,15,txt,bold=True,size=8.2)
-    line(d,195,36,370,36)
-    for k,(job,site,interval,status) in enumerate([(94,2,"0–10","No"),(13,1,"26–43","No"),(6,2,"56–66","Yes"),(20,4,"Pending","—")]):
-        y=37+17*k
-        for x,w,txt in [(195,27,str(job)),(222,28,"s"+str(site)),(250,54,interval),(304,66,status)]:
-            box(d,x,y,w,16,txt,red if txt=="No" else ink,bold=txt=="No")
-    line(d,195,106,370,106,ink,.7)
-    box(d,195,110,174,33,"All four tasks require robot r7.\nAt time 66 the planner sees only\nthe record for task 6.",grey,align="l",size=8.3)
-    heading(d,154,"c   Nine proposed edits")
-    x=lambda t:18+15*(t-66)
-    line(d,x(66),195,x(88),195,ink,.9)
-    for t,name in [(66,"Cutoff"),(69,"Activate"),(82,"Validate"),(88,"Install")]:
-        w=35 if t==66 else 42
-        box(d,x(t)-w/2,168,w,12,name,size=8.3)
-        box(d,x(t)-w/2,180,w,12,str(t),bold=True)
-        line(d,x(t),192,x(t),199,ink,.9)
-    box(d,x(66),201,44.6,19,"In transit",ink,False,"#E6EDF1",8.1)
-    box(d,x(69),201,194.5,19,"New starts on r7 blocked",white,True,blue)
-    box(d,x(82),201,90,19,"Guard all eight",white,True,teal)
-    box(d,4,224,193,14,"5 protected edits and 4 optional edits",align="l",size=8.3)
-    box(d,224,224,68,14,"Reject 13",red,True)
-    box(d,294,224,76,14,"Install 8 of 9",teal,True,align="r")
+    geom=json.loads((dest/"camera.json").read_text())
+    def project(p):return 157*p[0],14+125.6*p[1]
+    d.begin_group("Station identifiers and distance")
+    for i,p in enumerate(geom["stations"]):
+        x,y=project(p)
+        x+=(-3,-3,18,-2,-7)[i];y+=(0,0,3,0,-1)[i]
+        c=(grey,blue,blue,grey,teal)[i]
+        label(d,x-8.4,y-5.8,16.8,11.6,"S"+str(i),white,True,c,9.7,name="Station")
+    a,b=map(project,geom["span"])
+    line(d,*a,*b,white,2.7)
+    line(d,*a,*b,ink,1.1)
+    for x,y in (a,b):
+        line(d,x-2.8,y+1.9,x+2.8,y-1.9,ink,1.1)
+    x,y=(a[0]+b[0])/2,(a[1]+b[1])/2
+    d.ellipse(x-6,y-6,12,12,white,None,0,label="5",tstyle=dict(font="Arial",size=9.2,bold=True,color=ink),name="Distance")
+    d.end_group((8,38,129,87))
+    d.begin_group("Service and observed portion")
+    a=205
+    def X(t):return a+t*(158/66)
+    for t in [0,26,43,56,66]:
+        line(d,X(t),32,X(t),73,pale,1)
+        label(d,X(t)-8.8,72,17.6,11,str(t),grey,sz=9)
+    for i,y,txt in [(0,33,"Actual"),(1,56,"Report")]:
+        label(d,164,y,38,13,txt,grey,align="l")
+        line(d,X(0),y+6.5,X(66),y+6.5,pale,.85)
+    for task,t,v in spans:
+        x,w=X(t),X(v)-X(t)
+        c=red if task==13 else (teal if task==6 else (blue if task==94 else "#8497AD"))
+        label(d,x+w/2-9,18,18,12,str(task),c if c!="#8497AD" else grey,True)
+        area(d,x,33,w,13,c,"Task "+str(task))
+        if task==6:
+            label(d,x,56,w,13,"6",white,True,teal,name="Observed interval")
+        else:
+            circ(d,x+w/2,62.5,grey,2.6,white,"Unreported completion")
+    d.end_group((163,17,209,67))
+    d.begin_group("Two proposed replacements")
+    line(d,164,89,370,89,pale,.9)
+    for x,task,station,target,c in [(166,13,1,5,red),(274,20,4,8,teal)]:
+        label(d,x,94,50,12,"Task "+str(task),c,True,align="l")
+        label(d,x+51,94,23,12,"S"+str(station),grey,True)
+        label(d,x,111,19,14,"R7",ink,True,sz=10.3)
+        line(d,x+21,118,x+42,118,ink,1,end=True)
+        label(d,x+45,111,19,14,"R"+str(target),c,True,sz=10.3)
+        if task==13:cross(d,x+81,118,3.9)
+        else:check(d,x+81,118)
+    line(d,264,94,264,127,pale,.9)
+    d.end_group((163,89,208,39))
+    panel(d,1,143,363,"c   Revision of nine assignments")
+    d.begin_group("Protocol in event time")
+    X=lambda t:22+(t-66)*14.9
+    for i,(t,tag) in enumerate([(66,"Cutoff"),(69,"Activate"),(82,"Validate"),(88,"Install")]):
+        x=X(t);w=44
+        label(d,x-w/2,158,w,13,tag,grey,sz=9.2)
+        line(d,x,172,x,196,ink,.75)
+        label(d,x-10,196,20,13,str(t),ink,True)
+    label(d,X(66),175,X(69)-X(66),17,"Delay",ink,False,"#E3EBF3",9.2)
+    label(d,X(69),175,X(82)-X(69),17,"Lease on R7",white,True,blue,9.6)
+    label(d,X(82),175,X(88)-X(82),17,"Handoff",white,True,teal,9.6)
+    for t in [69,82]:circ(d,X(t),183.5,ink,2.7,white if t==69 else ink)
+    d.end_group((0,158,372,52))
+
+def anomaly(d):
+    X=lambda t:77+44*(t-1)
+    label(d,0,0,43,13,"Lease",b=True,sz=9.5)
+    label(d,308,0,63,13,"Install X, Y",b=True,sz=9.5)
+    for i in range(1,7):
+        x=X(i)
+        line(d,x,16,x,148,grey if i in (1,6) else pale,.85,dash=i not in (1,6))
+        label(d,x-15,0,30,13,{1:"a = 1",6:"b = 6"}.get(i,str(i)),grey,sz=9.2)
+    for k,lease in enumerate(["None","{t}","Full"]):
+        y=21+k*45
+        d.begin_group("Lease "+str(k))
+        label(d,0,y,43,31,lease,ink,True,sz=10.1)
+        for n,resource in enumerate(["r","t"]):
+            label(d,46,y+n*16,26,15,resource,b=True,sz=10)
+            area(d,X(1),y+n*16,X(6)-X(1),15,"#EFF3F7","Unoccupied")
+            if k==2 or (n==1 and k==1):
+                hatch(d,X(1),y+n*16,220,15)
+            for t in range(2,6):
+                line(d,X(t),y+n*16,X(t),y+n*16+15,"#B3C1D0",.55,dash=True)
+        if k==0:
+            label(d,X(2),y,179,31,"Z",white,True,grey,10,name="Concurrent service")
+        if k==1:
+            label(d,X(3),y,135,15,"X",white,True,blue,10,name="Service")
+            cross(d,340,y+15.5,4.3)
+        else:
+            check(d,340,y+15.5)
+        if k<2:
+            line(d,X(6),y-3,X(6),y+(34 if k==0 else 18),white,1.2,True)
+            for j in (0,4):
+                e=X(6)+j
+                yy=y+(15.5 if k==0 else 7.5)
+                line(d,e-5,yy-4.3,e,yy,white,1.3)
+                line(d,e,yy,e-5,yy+4.3,white,1.3)
+        d.end_group((0,y-4,371,39))
+    for y in (59,104):
+        line(d,0,y,371,y,pale,.65)
+    hatch(d,77,154,17,10)
+    label(d,98,152,45,13,"Leased",grey,align="l")
+    area(d,148,154,17,10,"#EFF3F7",border="#B3C1D0")
+    label(d,169,152,39,13,"Free",grey,align="l")
+    area(d,209,154,17,10,grey)
+    label(d,230,152,65,13,"In service",grey,align="l")
+
 def inference(d):
-    starts=[2,94,197,294]; widths=[80,91,85,76]
-    for x,w,h in zip(starts,widths,["Public evidence","Order test","Start bound","Decision"]):
-        box(d,x,0,w,16,h,ink,True,size=8.5)
-    line(d,2,17,370,17,ink,.7)
-    for k,(a,b,c,e) in enumerate([
-        ("Task 94 is ready.\nNo rival can take\nits resources at 0.","94 starts at 0.\nIt must precede 2\non r1 and r7.","Start floor for 2\n10 + √52\n≈ 17.21","Remove 94\nbefore scoring\nan edit."),
-        ("Task 6 uses r7\nfrom 56 to 66.\n20 starts at 54\nor later.","20 cannot go first.\n54 + 7 + 5 > 56\n6 precedes 20.","Start floor for 20\n66 + 5 = 71\n71 > 69","Task 20 is\npending at\nactivation.")]):
-        y=38+k*72
-        heading(d,y-17,["a   Inferring an unreported start","b   Protecting a transfer"][k])
-        for j,(x,w,txt) in enumerate(zip(starts,widths,[a,b,c,e])):
-            node=box(d,x,y,w,48,txt,[ink,ink,blue,teal][j],False,["#EDF2F5","#EDF2F5","#DFEEF7","#DDEFEA"][j],8.15,name="Inference")
-            if j:d.connector([(x-12,y+24),(x,y+24)],grey,.82,start=(previous,3),end=(node,1))
-            previous=node
-    heading(d,166,"c   Protecting the core through installation")
-    steps=["Check all five\nprotected edits","Lease r7 after\ndispatch at 69","Accept 8 at 82.\nSwitch guards.","Install all 5\nplus 3 others"]
-    for j,(x,w,txt) in enumerate(zip(starts,widths,steps)):
-        node=box(d,x,184,w,30,txt,white,False,[blue,blue,teal,teal][j],8.3,name="Operation")
-        if j:d.connector([(x-12,199),(x,199)],grey,.82,start=(previous,3),end=(node,1))
-        previous=node
+    l,u=fx["lower_bounds_st"],fx["lower_bounds_2s"]
+    assert l[2]==7 and l[20]==54 and u[94]==0
+    assert fx["public"]["tasks"][20]["d_min"]==7
+    panel(d,1,0,370,"a   Inferred start of 94")
+    panel(d,1,91,370,"b   Reported finish of 6")
+    X=lambda t:94+14.4*t
+    d.begin_group("Initial dispatch and transfer to task 2")
+    for i,t in enumerate([0,7,10,10+52**.5]):
+        x=X(t)
+        label(d,x-16,17,32,12,["0","7","10","17.21"][i],grey,sz=9.2)
+        line(d,x,31,x,77,pale,.85)
+    label(d,0,32,85,14,"Task 94",blue,True,align="l")
+    label(d,0,60,85,14,"Bound for 2",ink,True,align="l")
+    label(d,X(0),32,X(10)-X(0),15,"Service ≥ 10",white,True,blue)
+    s=52**.5
+    label(d,X(10),32,X(10+s)-X(10),15,"Travel ≥ √52",teal,True,"#DCF0ED")
+    line(d,X(0),67,X(18.3),67,pale,.95)
+    line(d,X(7)+5,67,X(10+s)-6,67,ink,1.2,end=True)
+    circ(d,X(7),67,grey,3,white)
+    circ(d,X(10+s),67,teal,3)
+    line(d,X(10+s),47,X(10+s),63,teal,1.1)
+    for t in [0,10,10+s]:
+        line(d,X(t),30,X(t),49,teal if t>10 else blue,1)
+    d.end_group((0,17,363,64))
+    line(d,0,83,371,83,pale,.9)
+    d.begin_group("Test and remove the reverse order")
+    X=lambda t:94+(t-54)*14.4
+    for t in (54,56,61,66,69,71):
+        x=X(t)
+        label(d,x-15,108,30,12,"a = 69" if t==69 else str(t),red if t==69 else grey,b=t==69,sz=9.2)
+        line(d,x,122,x,194,red if t==69 else pale,.95,dash=(t==69))
+    label(d,0,124,80,15,"20 before 6",red,True,align="l")
+    label(d,X(54),124,X(61)-X(54),15,"20  (≥ 7)",red,True,"#F9EAE3")
+    label(d,X(61),124,X(66)-X(61),15,"Travel ≥ 5",red,True,"#F9EAE3")
+    area(d,X(54),124,X(66)-X(54),15,None,"Inconsistent order",red,True)
+    line(d,X(61),124,X(61),139,red,.85,True)
+    cross(d,X(66)+7,131.5,3.6)
+    label(d,0,151,83,15,"6 before 20",blue,True,align="l")
+    label(d,X(56),151,X(66)-X(56),15,"6  (reported)",white,True,blue)
+    label(d,X(66),151,X(71)-X(66),15,"Travel ≥ 5",teal,True,"#DCF0ED")
+    for t in (56,66,71):
+        line(d,X(t),149,X(t),168,blue if t<71 else teal,1)
+    label(d,0,178,84,14,"Bound for 20",ink,True,align="l")
+    line(d,X(54),185,X(72.5),185,pale,.95)
+    line(d,X(54)+5,185,X(71)-6,185,ink,1.2,end=True)
+    circ(d,X(54),185,grey,3,white)
+    circ(d,X(71),185,teal,3)
+    line(d,X(71),166,X(71),182,teal,1.1)
+    d.end_group((0,107,366,88))
 
 def build(name,height,draw):
     # Use the native Office writer at the typeset width. Custom coordinates
@@ -117,15 +246,16 @@ def build(name,height,draw):
     with patch.object(pptx,"Deck",Diagram):
         print(pptx._write(spec,str(file)))
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(["soffice","-env:UserInstallation="+Path(tmp).as_uri(),"--headless","--convert-to","pdf","--outdir",str(folder),str(file)],check=True)
+        subprocess.run(["soffice","-env:UserInstallation="+Path(tmp).as_uri(),"--headless","--convert-to",'pdf:impress_pdf_Export:{"UseLosslessCompression":{"type":"boolean","value":"true"},"ReduceImageResolution":{"type":"boolean","value":"false"}}',"--outdir",str(folder),str(file)],check=True)
     fp=folder/(name+".pdf")
     with fitz.open(fp) as doc:
         assert len(doc)==1
         doc.set_metadata({})
-        doc[0].get_pixmap(dpi=400).save(folder/(name+".png"))
-        doc[0].get_pixmap(dpi=400,colorspace=fitz.csGRAY).save(folder/(name+"_gray.png"))
+        doc[0].get_pixmap(dpi=600).save(folder/(name+".png"))
+        doc[0].get_pixmap(dpi=600,colorspace=fitz.csGRAY).save(folder/(name+"_gray.png"))
         blob=doc.tobytes(garbage=4,deflate=True)
     fp.write_bytes(blob)
 if __name__=="__main__":
-    build("fig1_dispatch",240,scene)
-    build("fig2_inference",218,inference)
+    build("fig1_revision",211,scene)
+    build("fig2_leases",167,anomaly)
+    build("fig3_bounds",197,inference)
