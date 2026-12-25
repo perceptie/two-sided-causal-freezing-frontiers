@@ -1,0 +1,1 @@
+{"aborts":554,"certificates":[["DAG",3013,619],["ST",3053,609],["JPS",3064,607],["JPS+root",3888,263],["WC_inf",4263,101],["WC_cap",4300,84],["Exact",4459,0]],"replay":[["epoch_inf",2008,45],["WC_inf",1885,206],["epoch_cap",2002,53],["WC_cap",1744,324]],"snapshots":1024}

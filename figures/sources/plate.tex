@@ -1,0 +1,38 @@
+% Source and artwork share the prose font, maths and optical sizes.
+\pdfdecimaldigits=5\pdfinfoomitdate=1\pdfsuppressptexinfo=-1\pdftrailerid{}
+\usepackage{graphicx,xcolor,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,fit,positioning,backgrounds}
+\ifdefined\SearchPlot
+\usepackage{pgfplots}\pgfplotsset{compat=1.18}
+\fi
+\pagestyle{empty}
+\newcommand\labfont{\normalfont\fontsize{8.5bp}{10bp}\selectfont}
+\newcommand\subfont{\normalfont\fontsize{8.2bp}{9.5bp}\selectfont}
+\newcommand\headfont{\normalfont\fontsize{9.3bp}{10.6bp}\selectfont}
+\newcommand\face[2]{\definecolor{#1}{HTML}{#2}}
+\DeclareMathSizes{8.2bp}{8.2bp}{7.4bp}{7.3bp}
+\DeclareMathSizes{8.5bp}{8.5bp}{7.4bp}{7.3bp}
+\DeclareMathSizes{9bp}{9bp}{7.4bp}{7.3bp}
+\DeclareMathSizes{9.3bp}{9.3bp}{7.4bp}{7.3bp}
+\DeclareMathSizes{9.5bp}{9.5bp}{7.4bp}{7.3bp}
+\DeclareMathSizes{10bp}{10bp}{7.4bp}{7.3bp}
+\input{style}
+\newsavebox{\pageart}
+\newcommand{\board}[1]{%
+  \begin{tikzpicture}[x=1bp,y=-1bp,inner sep=0pt,outer sep=0pt,
+    line width=.54bp,color=ink,text=ink,line cap=round,line join=round]
+  \path[use as bounding box,draw=none] (0,0) rectangle (\textwidth,-#1bp);
+  \begin{pgfinterruptboundingbox}%
+}
+\newcommand{\finishboard}{\end{pgfinterruptboundingbox}\end{tikzpicture}}
+\begin{document}
+\typeout{SIZE-T=\the\textwidth\space col=\the\columnwidth}
+\labfont
+\sbox{\pageart}{\ignorespaces\input{\PlateFile}\unskip}%
+\pdfpagewidth=\wd\pageart
+\pdfpageheight=\dimexpr\ht\pageart+\dp\pageart\relax
+\typeout{SIZE-W=\the\pdfpagewidth\space H=\the\pdfpageheight\space text=\the\textwidth}
+\pdfhorigin=0pt\pdfvorigin=0pt
+\shipout\vbox{\offinterlineskip\box\pageart}
+\end{document}

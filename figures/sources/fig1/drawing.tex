@@ -1,0 +1,88 @@
+\board{287}
+\node[anchor=base west,font=\headfont,text=ink] at (0.5,8.8) {\textbf{a}\enspace Reach from station 2};
+\node[anchor=base west,font=\headfont,text=ink] at (169,8.8) {\textbf{b}\enspace Order on robot $r_7$};
+\begingroup
+\colorlet{muted}{ink}
+\input{reach}
+\endgroup
+% The top axis uses the original 10.5 bp per time unit, origin t=54.
+\draw[ink,line width=.49bp] (178,33)--(356.5,33);
+\foreach \t in {54,56,66,69,71}
+   \draw[ink,line width=.49bp] ({178+10.5*(\t-54)},30.8)--++(0,2.2);
+\node[anchor=base east,font=\subfont,text=ink] at (369.61021171,9) {Mission time};
+\path[draw=rule,line width=0.4bp,dash pattern=on .65bp off 1.8bp] (178,34)--(178,56);
+\node[anchor=center,text=ink] at (178,26) {54};
+\path[draw=rule,line width=0.4bp,dash pattern=on .65bp off 1.8bp] (199,34)--(199,56);
+\path[draw=rule,line width=0.4bp,dash pattern=on .65bp off 1.8bp] (199,72)--(199,94);
+\path[draw=rule,line width=0.4bp,dash pattern=on .65bp off 1.8bp] (199,121)--(199,142);
+\node[anchor=center,text=ink] at (199,26) {56};
+\path[draw=rule,line width=0.4bp,dash pattern=on .65bp off 1.8bp] (304,34)--(304,94);
+\path[draw=rule,line width=0.4bp,dash pattern=on .65bp off 1.8bp] (304,121)--(304,142);
+\node[anchor=center,text=ink] at (304,26) {66};
+\path[draw=hint,line width=0.56bp,dash pattern=on 2.8bp off 2bp] (335.5,34)--(335.5,70);
+\path[draw=hint,line width=0.56bp,dash pattern=on 2.8bp off 2bp] (335.5,91)--(335.5,117);
+\path[draw=hint,line width=0.56bp,dash pattern=on 2.8bp off 2bp] (335.5,125)--(335.5,146);
+\node[anchor=center,font=\labfont\bfseries,text=hint] at (335.5,26) {69};
+\path[draw=rule,line width=0.4bp,dash pattern=on .65bp off 1.8bp] (356.5,34)--(356.5,123);
+\node[anchor=center,text=ink] at (356.5,26) {71};
+\path[draw=none,line width=0.5bp,fill=ink] (199,36) rectangle (304,51);
+\node[anchor=center,font=\labfont,text=white] at (251.5,43.5) {6 ($r_0$, $r_7$) reported by $r_0$};
+\node[anchor=west,text=ink] at (309,44) {$S_2$};
+\node[anchor=west,font=\labfont\bfseries,text=ink] at (169,66) {Before 6};
+\path[draw=muted,line width=0.5bp,fill=light] (178,74) rectangle (251.5,88);
+\node[anchor=center,font=\labfont\bfseries,text=ink] at (214.75,81) {20\enspace (7)};
+\path[draw=ink,line width=0.85bp,-{Stealth[length=3.6bp,width=3.1bp]}] (251.5,81)--(304,81);
+\node[anchor=center,font=\subfont,text=ink] at (277.75,76) {5};
+\node[anchor=west,font=\labfont\bfseries,text=hint] at (310,81) {$\mathbf{66>56}$};
+\path[draw=gold,line width=1bp] (199,91)--(304,91);
+\path[draw=gold,line width=1bp] (199,89)--(199,93);
+\path[draw=gold,line width=1bp] (304,89)--(304,93);
+\node[anchor=center,font=\subfont,text=hint] at (251.5,99) {Overlap with 6};
+\node[anchor=west,font=\labfont\bfseries,text=ink] at (169,115) {After 6};
+\path[draw=none,line width=0.5bp,fill=ink] (199,122) rectangle (304,136);
+\node[anchor=center,font=\labfont\bfseries,text=white] at (251.5,129) {6\enspace at $S_2$};
+\path[draw=ink,line width=1.05bp] (304,129)--(335.5,129);
+\path[draw=gold,line width=1.65bp] (335.5,129)--(356.5,129);
+\node[anchor=center,font=\subfont,text=ink] at (329.2,121) {5};
+\path[draw=hint,line width=1.05bp,fill=white] (356.5,129) circle[radius=2.25bp];
+\node[anchor=west,font=\labfont\bfseries,text=hint] at (169,160) {$s_{20}\ge 66+5=71$};
+\path[draw=hint,line width=0.6bp] (356.5,134)--(356.5,146)--(349,153);
+\node[anchor=east,font=\labfont\bfseries,text=hint] at (355,160) {Old-team start bound};
+\path[draw=rule,line width=0.55bp] (0.5,180)--(370.11021171,180);
+\node[anchor=base west,font=\headfont,text=ink] at (0.5,195) {\textbf{c}\enspace Revision after the report};
+\node[anchor=base east,font=\labfont\bfseries,text=ink] at (369.61021171,195) {8 of 9 edits installed};
+\node[anchor=center,text=ink] at (18,210) {Report};
+\node[anchor=center,font=\labfont\bfseries,text=ink] at (18,239) {66};
+\node[anchor=center,text=ink] at (63.62866523,210) {Activate};
+\node[anchor=center,font=\labfont\bfseries,text=ink] at (63.62866523,239) {69};
+\node[anchor=center,text=ink] at (261.35288124,210) {Validate};
+\node[anchor=center,font=\labfont\bfseries,text=ink] at (261.35288124,239) {82};
+\node[anchor=center,text=ink] at (352.61021171,210) {Install};
+\node[anchor=center,font=\labfont\bfseries,text=ink] at (352.61021171,239) {88};
+\path[draw=none,line width=0.5bp,fill=light] (18,218) rectangle (63.62866523,231);
+\node[anchor=center,font=\subfont,text=ink] at (40.81433262,224.5) {Delay};
+\path[draw=none,line width=0.5bp,fill=ink] (63.62866523,218) rectangle (261.35288124,231);
+\node[anchor=center,font=\labfont\bfseries,text=white] at (162.49077324,224.5) {Lease on $r_7$};
+\path[draw=none,line width=0.5bp,fill=wash] (261.35288124,218) rectangle (352.61021171,231);
+\node[anchor=center,font=\labfont\bfseries,text=ink] at (306.98154647,224.5) {Guard};
+\path[draw=ink,line width=0.72bp] (18,216)--(18,233);
+\path[draw=ink,line width=0.72bp] (63.62866523,216)--(63.62866523,233);
+\path[draw=ink,line width=0.72bp] (261.35288124,216)--(261.35288124,233);
+\path[draw=ink,line width=0.72bp] (352.61021171,216)--(352.61021171,233);
+\path[draw=ink,line width=0.85bp,fill=white] (63.62866523,224.5) circle[radius=2.5bp];
+\path[draw=white,line width=0.8bp,fill=ink] (261.35288124,224.5) circle[radius=2.5bp];
+\path[draw=hint,line width=0.72bp] (94.04777539,231.5)--(94.04777539,241.5)--(101.04777539,241.5);
+\node[anchor=west,font=\subfont,text=hint] at (104.04777539,241.5) {71\enspace Task 20 floor};
+\node[anchor=west,font=\labfont\bfseries,text=hint] at (1,261) {Task 20};
+\node[anchor=west,text=ink] at (48,261) {$r_7\to r_8$};
+\node[anchor=west,text=ink] at (92,261) {Pending at 69};
+\path[draw=hint,line width=0.7bp,-{Stealth[length=3.6bp,width=3.1bp]}] (166,261)--(191,261);
+\node[anchor=west,font=\labfont\bfseries,text=hint] at (199,261) {Accepted};
+\node[anchor=east,font=\subfont,text=ink] at (369.61021171,261) {Core transfer};
+\node[anchor=west,font=\labfont\bfseries,text=ink] at (1,279) {Task 13};
+\node[anchor=west,text=ink] at (48,279) {$r_7\to r_5$};
+\node[anchor=west,text=ink] at (92,279) {Unresolved at 69};
+\path[draw=ink,line width=0.7bp,-{Stealth[length=3.6bp,width=3.1bp]}] (166,279)--(191,279);
+\node[anchor=west,font=\labfont\bfseries,text=ink] at (199,279) {Rejected};
+\node[anchor=east,font=\subfont,text=ink] at (369.61021171,279) {Log only: served 26--43};
+\finishboard
